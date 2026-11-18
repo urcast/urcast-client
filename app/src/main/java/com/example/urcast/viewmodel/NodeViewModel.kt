@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import com.example.urcast.data.remote.dto.CreateNodeRequest
+import com.example.urcast.data.remote.dto.UpdateNodeRequest
 
 data class NodesUiState(
     val nodes: List<NodeDto> = emptyList(),
@@ -56,6 +57,7 @@ class NodeViewModel(
             }
         }
     }
+
     fun registerNode(
         request: CreateNodeRequest,
         onSuccess: () -> Unit
@@ -70,6 +72,41 @@ class NodeViewModel(
             } catch (e: Exception) {
                 _uiState.value = _uiState.value.copy(
                     errorMessage = e.message ?: "Unable to register node"
+                )
+            }
+        }
+    }
+
+    fun updateNode(
+        nodeId: Int,
+        request: UpdateNodeRequest,
+        onSuccess: (NodeDto) -> Unit
+    ) {
+        viewModelScope.launch {
+            try {
+                val updatedNode = repository.updateNode(nodeId, request)
+                fetchData()
+                onSuccess(updatedNode)
+            } catch (e: Exception) {
+                _uiState.value = _uiState.value.copy(
+                    errorMessage = e.message ?: "Unable to update node"
+                )
+            }
+        }
+    }
+
+    fun deleteNode(
+        nodeId: Int,
+        onSuccess: () -> Unit
+    ) {
+        viewModelScope.launch {
+            try {
+                repository.deleteNode(nodeId)
+                fetchData()
+                onSuccess()
+            } catch (e: Exception) {
+                _uiState.value = _uiState.value.copy(
+                    errorMessage = e.message ?: "Unable to delete node"
                 )
             }
         }

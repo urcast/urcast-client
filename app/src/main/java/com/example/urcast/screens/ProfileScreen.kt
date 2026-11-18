@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.urcast.data.remote.TokenManager
 import com.example.urcast.data.remote.dto.NodeDto
 import com.example.urcast.viewmodel.AuthViewModel
 import com.example.urcast.viewmodel.NodeViewModel
@@ -32,6 +33,7 @@ fun ProfileScreen(
     // Controls which screen is displayed
     var isRegisteringNode by remember { mutableStateOf(false) }
     var isRegisteringContributor by remember { mutableStateOf(false) }
+    var isEditingNode by remember { mutableStateOf(false) }
 
     // ViewModels
     val nodeViewModel: NodeViewModel = viewModel()
@@ -105,13 +107,39 @@ fun ProfileScreen(
             }
         )
 
+    } else if (isEditingNode && selectedNode != null) {
+
+        EditNodeScreen(
+            node = selectedNode!!,
+            onNodeUpdated = { updatedNode ->
+                selectedNode = updatedNode
+                isEditingNode = false
+            },
+            onCancel = {
+                isEditingNode = false
+            }
+        )
+
     } else if (selectedNode != null) {
+
+        val isOwner = remember(selectedNode, TokenManager.currentUserId, isLoggedIn) {
+            isLoggedIn && (TokenManager.currentUserId == null || TokenManager.currentUserId == selectedNode!!.user_id)
+        }
 
         RegisteredNodeDetailsScreen(
             node = selectedNode!!,
             onBack = {
                 selectedNode = null
-            }
+            },
+            onEditNode = {
+                isEditingNode = true
+            },
+            onDeleteNode = {
+                nodeViewModel.deleteNode(selectedNode!!.node_id) {
+                    selectedNode = null
+                }
+            },
+            isOwner = isOwner
         )
 
     } else {

@@ -10,7 +10,11 @@ import com.example.urcast.data.remote.dto.RegisterRequest
 import com.example.urcast.data.remote.dto.RegisterResponse
 import com.example.urcast.data.remote.dto.ReadingDto
 import retrofit2.http.Path
+import retrofit2.http.PUT
+import retrofit2.http.PATCH
+import retrofit2.http.DELETE
 import com.example.urcast.data.remote.dto.CreateNodeRequest
+import com.example.urcast.data.remote.dto.UpdateNodeRequest
 
 interface UrCastApiService {
 
@@ -39,4 +43,13 @@ interface UrCastApiService {
     suspend fun createNode(
         @Body request: CreateNodeRequest
     ): NodeDto
+    @PATCH("api/node/{node_id}")
+    suspend fun updateNode(
+        @Path("node_id") nodeId: Int,
+        @Body request: UpdateNodeRequest
+    ): NodeDto
+    @DELETE("api/node/{node_id}")
+    suspend fun deleteNode(
+        @Path("node_id") nodeId: Int
+    ): retrofit2.Response<Unit>
 }
