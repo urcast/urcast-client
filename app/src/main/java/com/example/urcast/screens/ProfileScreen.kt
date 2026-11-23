@@ -212,6 +212,14 @@ fun ProfileScreen(
 
             Spacer(modifier = Modifier.height(8.dp))
 
+            val myNodes = remember(nodeState.nodes, TokenManager.currentUserId) {
+                if (TokenManager.currentUserId != null) {
+                    nodeState.nodes.filter { it.user_id == TokenManager.currentUserId }
+                } else {
+                    nodeState.nodes
+                }
+            }
+
             // Node List
             when {
                 nodeState.isLoading -> {
@@ -236,14 +244,14 @@ fun ProfileScreen(
                     }
                 }
 
-                nodeState.nodes.isEmpty() -> {
+                myNodes.isEmpty() -> {
 
                     Text("No registered weather nodes found.")
                 }
 
                 else -> {
 
-                    nodeState.nodes.forEach { node ->
+                    myNodes.forEach { node ->
 
                         Card(
                             modifier = Modifier
