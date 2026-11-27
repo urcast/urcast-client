@@ -1,124 +1,124 @@
-
 package com.example.urcast.screens
 
-import androidx.compose.foundation.background
+import android.os.Build
+import androidx.annotation.RequiresApi
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
+import com.example.urcast.data.remote.dto.ReadingDto
+import java.time.OffsetDateTime
+import java.time.Duration
 
-private data class HistoryPeriod(
-    val title: String,
-    val subtitle: String,
-    val labels: List<String>,
-    val rainfallValues: List<Float>
-)
-
-private val historyPeriods = listOf(
-    HistoryPeriod(
-        title = "7 Days History",
-        subtitle = "Historical precipitation (mm)",
-        labels = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"),
-        rainfallValues = listOf(0.0f, 1.2f, 4.5f, 2.0f, 0.0f, 6.8f, 3.1f)
-    ),
-    HistoryPeriod(
-        title = "7 Hours History",
-        subtitle = "Recent precipitation (mm)",
-        labels = listOf("08h", "09h", "10h", "11h", "12h", "13h", "14h"),
-        rainfallValues = listOf(0.0f, 0.2f, 1.4f, 2.1f, 0.8f, 0.0f, 0.5f)
-    )
-)
-
+@RequiresApi(Build.VERSION_CODES.O)
 @Composable
-fun WeatherHistory(page: Int) {
-    val period = historyPeriods[page.coerceIn(0, 1)]
+fun WeatherHistory(
+    page: Int,
+    readings: List<ReadingDto>,
+    nodeId: Int?,
+    temperatureUnit: String
+) {
+    val isDaily = page == 0
+
+    val now = java.time.Instant.now()
+
+    val filteredReadings = readings
+        .filter { it.node_id == nodeId }
+        .mapNotNull { reading ->
+            try {
+                val timestamp = OffsetDateTime
+                    .parse(reading.recorded_at)
+                    .toInstant()
+
+                reading to timestamp
+            } catch (e: Exception) {
+                null
+            }
+        }
+        .filter { (_, timestamp) ->
+            val age = Duration.between(timestamp, now)
+
+            if (isDaily) {
+                age.toDays() < 7 && !age.isNegative
+            } else {
+                age.toHours() < 7 && !age.isNegative
+            }
+        }
+        .sortedByDescending { it.second }
+        .take(7)
 
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 20.dp, horizontal = 12.dp)
+            .padding(12.dp)
     ) {
         Text(
-            text = period.title,
+            text = if (isDaily) "7-Day History" else "7-Hour History",
             style = MaterialTheme.typography.titleMedium
         )
 
         Text(
-            text = period.subtitle,
+            text = "Historical sensor readings",
             style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = 4.dp)
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
 
-        Spacer(modifier = Modifier.height(10.dp))
+        Spacer(modifier = Modifier.height(8.dp))
 
-        RainfallBarChart(
-            labels = period.labels,
-            values = period.rainfallValues
-        )
-    }
-}
+        if (filteredReadings.isEmpty()) {
+            Text(
+                text = "No historical readings available.",
+                style = MaterialTheme.typography.bodyMedium
+            )
+        } else {
+            LazyColumn(
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                items(filteredReadings) { (reading, timestamp) ->
 
-@Composable
-private fun RainfallBarChart(
-    labels: List<String>,
-    values: List<Float>
-) {
-    val maxValue = (values.maxOrNull() ?: 0f).coerceAtLeast(1f)
-
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Spacer(modifier = Modifier.height(12.dp))
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(2.dp)
-        ) {
-            values.forEachIndexed { index, value ->
-                Column(
-                    modifier = Modifier.weight(1f),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text(
-                        text = "%.1f".format(value),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-
-                    Spacer(modifier = Modifier.height(6.dp))
-
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(40.dp),
-                        contentAlignment = Alignment.BottomCenter
-                    ) {
-                        if (value > 0f) {
-                            Box(
-                                modifier = Modifier
-                                    .width(18.dp)
-                                    .height((value / maxValue * 40f).dp)
-                                    .clip(
-                                        RoundedCornerShape(
-                                            topStart = 6.dp,
-                                            topEnd = 6.dp
-                                        )
-                                    )
-                                    .background(MaterialTheme.colorScheme.primary)
-                            )
+                    val temperature = reading.temperature?.let {
+                        val converted = if (temperatureUnit == "°F") {
+                            (it * 9 / 5) + 32
+                        } else {
+                            it
                         }
-                    }
 
-                    Spacer(modifier = Modifier.height(8.dp))
+                        "%.1f%s".format(converted, temperatureUnit)
+                    } ?: "--"
+
+                    val humidity = reading.humidity?.let {
+                        "${it.toInt()}%"
+                    } ?: "--"
+
+                    val pressure = reading.pressure?.let {
+                        "%.1f hPa".format(it)
+                    } ?: "--"
+
+                    val light = reading.light_level?.let {
+                        "%.0f lux".format(it)
+                    } ?: "--"
+
+                    val formattedTime = timestamp
+                        .atZone(java.time.ZoneId.systemDefault())
+                        .let {
+                            if (isDaily) {
+                                it.format(
+                                    java.time.format.DateTimeFormatter.ofPattern("dd MMM")
+                                )
+                            } else {
+                                it.format(
+                                    java.time.format.DateTimeFormatter.ofPattern("HH:mm")
+                                )
+                            }
+                        }
 
                     Text(
-                        text = labels.getOrElse(index) { "" },
-                        style = MaterialTheme.typography.labelSmall,
-                        maxLines = 1
+                        text = "$formattedTime  |  $temperature  |  $humidity  |  $pressure  |  $light",
+                        style = MaterialTheme.typography.bodySmall
                     )
                 }
             }

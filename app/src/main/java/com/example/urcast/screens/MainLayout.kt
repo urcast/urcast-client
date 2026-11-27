@@ -17,6 +17,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.urcast.R
 import com.example.urcast.WeatherNode
 import com.example.urcast.viewmodel.NodeViewModel
+import com.example.urcast.components.selectWeatherIcon
+
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -37,23 +39,43 @@ fun MainLayout(
 
     val nodes = remember(uiState.nodes, uiState.readings) {
         uiState.nodes.map { apiNode ->
-            val latestReading = uiState.readings
+
+            val nodeReadings = uiState.readings
                 .filter { it.node_id == apiNode.node_id }
-                .maxByOrNull { it.recorded_at }
+                .sortedBy { it.recorded_at }
+
+            val latestReading = nodeReadings.lastOrNull()
+            val previousReading = nodeReadings
+                .getOrNull(nodeReadings.lastIndex - 1)
+
+            val temperature = latestReading?.temperature
+            val humidity = latestReading?.humidity
+            val pressure = latestReading?.pressure
+            val lightLevel = latestReading?.light_level
+
+            val icon = selectWeatherIcon(
+                temperature = temperature,
+                humidity = humidity,
+                pressure = pressure,
+                previousPressure = previousReading?.pressure,
+                lightLevel = lightLevel,
+                previousLightLevel = previousReading?.light_level
+            )
 
             WeatherNode(
                 name = apiNode.node_name,
-                temperature = latestReading?.temperature ?: 0.0,
-                humidity = latestReading?.humidity?.toInt() ?: 0,
-                pressure = latestReading?.pressure?.toInt() ?: 0,
-                lightLevel = latestReading?.light_level?.toInt() ?: 0,
+                temperature = temperature,
+                humidity = humidity?.toInt(),
+                pressure = pressure,
+                lightLevel = lightLevel,
                 lastRecorded = latestReading?.recorded_at ?: "No readings yet",
-                iconFileName = "clear_day",
+                iconFileName = icon,
                 latitude = apiNode.latitude ?: 0.0,
                 longitude = apiNode.longitude ?: 0.0
             )
         }
     }
+
 
     var selectedNodeName by remember { mutableStateOf<String?>(null) }
 
@@ -61,6 +83,8 @@ fun MainLayout(
         it.name == selectedNodeName
     } ?: nodes.firstOrNull()
 
+    val selectedApiNode = uiState.nodes.firstOrNull {
+        it.node_name == selectedNode?.name }
     var isLoggedIn by remember { mutableStateOf(false) }
     var activeUser by remember { mutableStateOf("Guest User") }
 
@@ -149,7 +173,9 @@ fun MainLayout(
                                 onNodeSelected = {
                                     selectedNodeName = it.name
                                 },
-                                temperatureUnit = temperatureUnit
+                                temperatureUnit = temperatureUnit,
+                                readings = uiState.readings,
+                                nodeId = selectedApiNode?.node_id
                             )
                         }
 

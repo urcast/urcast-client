@@ -21,19 +21,36 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.urcast.WeatherNode
 import com.example.urcast.components.getWeatherIcon
+import com.example.urcast.data.remote.dto.ReadingDto
 
 @Composable
 fun WeatherDashboardScreen(
     node: WeatherNode,
-    temperatureUnit: String
+    temperatureUnit: String,
+    readings: List<ReadingDto>,
+    nodeId: Int?
 ) {
-    val displayedTemperature = if (temperatureUnit == "°F") {
-        (node.temperature * 9 / 5) + 32
-    } else {
-        node.temperature
+    val displayedTemperature = node.temperature?.let { temperature ->
+        if (temperatureUnit == "°F") {
+            (temperature * 9 / 5) + 32
+        } else {
+            temperature
+        }
     }
 
-    val temperatureText = "${displayedTemperature.toInt()}$temperatureUnit"
+    val temperatureText = displayedTemperature?.let {
+        "${it.toInt()}$temperatureUnit"
+    } ?: "--"
+
+    val humidityText = node.humidity?.let { "$it%" } ?: "--"
+
+    val pressureText = node.pressure?.let {
+        "${it.toInt()} hPa"
+    } ?: "--"
+
+    val lightLevelText = node.lightLevel?.let {
+        "${it.toInt()} lux"
+    } ?: "--"
 
     Column(
         modifier = Modifier
@@ -129,7 +146,11 @@ fun WeatherDashboardScreen(
 
         Spacer(modifier = Modifier.height(20.dp))
 
-        WeatherOverview(temperatureUnit = temperatureUnit)
+        WeatherOverview(
+            temperatureUnit = temperatureUnit,
+            readings = readings,
+            nodeId = nodeId
+        )
 
         Spacer(modifier = Modifier.height(20.dp))
 
@@ -159,7 +180,7 @@ fun WeatherDashboardScreen(
                 modifier = Modifier.weight(1f),
                 icon = Icons.Filled.WaterDrop,
                 label = "Humidity",
-                value = "${node.humidity}%",
+                value = humidityText,
                 lightContainerColor = Color(0xFFE3F2FD),
                 darkContainerColor = Color(0xFF1A2332),
                 iconTint = Color(0xFF1E88E5)
@@ -176,7 +197,7 @@ fun WeatherDashboardScreen(
                 modifier = Modifier.weight(1f),
                 icon = Icons.Filled.Speed,
                 label = "Pressure",
-                value = "${node.pressure} hPa",
+                value = pressureText,
                 lightContainerColor = Color(0xFFF3E5F5),
                 darkContainerColor = Color(0xFF221A30),
                 iconTint = Color(0xFF8E24AA)
@@ -186,7 +207,7 @@ fun WeatherDashboardScreen(
                 modifier = Modifier.weight(1f),
                 icon = Icons.Filled.WbSunny,
                 label = "Light level",
-                value = "${node.lightLevel} lux",
+                value = lightLevelText,
                 lightContainerColor = Color(0xFFFFFDE7),
                 darkContainerColor = Color(0xFF2E2A1A),
                 iconTint = Color(0xFFFBC02D)

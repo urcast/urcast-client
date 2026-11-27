@@ -127,16 +127,20 @@ fun NodeDetailsScreen(
 
         Spacer(Modifier.height(12.dp))
 
-        val displayedTemperature = if (temperatureUnit == "°F") {
-            node.temperature * 9 / 5 + 32
-        } else {
-            node.temperature
+        val displayedTemperature = node.temperature?.let { temperature ->
+            if (temperatureUnit == "°F") {
+                temperature * 9 / 5 + 32
+            } else {
+                temperature
+            }
         }
 
-        Text("Temperature: ${displayedTemperature.toInt()}$temperatureUnit")
-        Text("Humidity: ${node.humidity}%")
-        Text("Pressure: ${node.pressure} hPa")
-        Text("Light level: ${node.lightLevel} lux")
+        Text(
+            "Temperature: ${displayedTemperature?.let { it.toInt() } ?: "--"}$temperatureUnit"
+        )
+        Text("Humidity: ${node.humidity?.let { "$it%" } ?: "--"}")
+        Text("Pressure: ${node.pressure?.let { "$it hPa" } ?: "--"}")
+        Text("Light level: ${node.lightLevel?.let { "${it.toInt()} lux" } ?: "--"}")
 
         Spacer(Modifier.height(12.dp))
 

@@ -12,13 +12,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.urcast.WeatherNode
+import com.example.urcast.data.remote.dto.ReadingDto
 
 @Composable
 fun HomeScreen(
     node: WeatherNode,
     nodes: List<WeatherNode>,
     onNodeSelected: (WeatherNode) -> Unit,
-    temperatureUnit: String
+    temperatureUnit: String,
+    readings: List<ReadingDto>,
+    nodeId: Int?
 ) {
     var nodeMenuExpanded by remember { mutableStateOf(false) }
 
@@ -82,7 +85,9 @@ fun HomeScreen(
 
         WeatherDashboardScreen(
             node = node,
-            temperatureUnit = temperatureUnit
+            temperatureUnit = temperatureUnit,
+            readings = readings,
+            nodeId = nodeId
         )
 
         Spacer(modifier = Modifier.height(16.dp))
