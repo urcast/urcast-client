@@ -130,6 +130,16 @@ fun MapScreen(
                 val longitude = node.longitude
 
                 if (latitude != null && longitude != null) {
+
+                    //5km circle around node
+                    Circle(
+                        center = LatLng(latitude, longitude),
+                        radius = 5000.0,
+                        fillColor = Color(0x333F8EFC),
+                        strokeColor = Color(0xFF3F8EFC),
+                        strokeWidth = 2f
+                    )
+
                     val latestReading = readings
                         .filter { it.node_id == node.node_id }
                         .maxByOrNull { it.recorded_at }
