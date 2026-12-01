@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "224888977947",
+    "project_id": "urcast-8dbcd",
+    "storage_bucket": "urcast-8dbcd.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:224888977947:android:c19161447e03ad478ad6be",
+        "android_client_info": {
+          "package_name": "com.example.urcast"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA7owXiNSlpXX4maSt0OEgbtlvFkc6-my0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
