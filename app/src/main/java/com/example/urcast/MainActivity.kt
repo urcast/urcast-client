@@ -5,20 +5,19 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.*
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
-import com.example.urcast.screens.LoginScreen
+import com.example.urcast.RequestNotificationPermission
 import com.example.urcast.screens.MainLayout
-import com.example.urcast.screens.WeatherDashboardScreen
 import com.example.urcast.ui.theme.UrcastTheme
 
 class MainActivity : ComponentActivity() {
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+
+        // Create notification channel
+        NotificationHelper.createChannel(this)
 
         setContent {
             var isDarkTheme by remember { mutableStateOf(false) }
@@ -31,6 +30,10 @@ class MainActivity : ComponentActivity() {
                 fontSize = fontSize,
                 highContrast = highContrast
             ) {
+                // Request notification permission
+                RequestNotificationPermission()
+
+                // Main application
                 MainLayout(
                     isDarkTheme = isDarkTheme,
                     onThemeChange = { isDarkTheme = it },
@@ -40,7 +43,6 @@ class MainActivity : ComponentActivity() {
                     onHighContrastChange = { highContrast = it },
                     temperatureUnit = temperatureUnit,
                     onTemperatureUnitChange = { temperatureUnit = it }
-
                 )
             }
         }
