@@ -12,7 +12,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.urcast.data.remote.dto.ReadingDto
 import java.time.OffsetDateTime
-import java.time.Duration
+import java.time.LocalDateTime
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.temporal.ChronoUnit
 
 @RequiresApi(Build.VERSION_CODES.O)
 @Composable
@@ -24,32 +27,37 @@ fun WeatherHistory(
 ) {
     val isDaily = page == 0
 
-    val now = java.time.Instant.now()
+    val now = LocalDateTime.now()
 
     val filteredReadings = readings
         .filter { it.node_id == nodeId }
         .mapNotNull { reading ->
             try {
-                val timestamp = OffsetDateTime
-                    .parse(reading.recorded_at)
-                    .toInstant()
+                val timestamp = try {
+                    OffsetDateTime.parse(reading.recorded_at)
+                        .atZoneSameInstant(ZoneId.systemDefault())
+                        .toLocalDateTime()
+                } catch (e: Exception) {
+                    LocalDateTime.parse(reading.recorded_at)
+                }
 
                 reading to timestamp
             } catch (e: Exception) {
                 null
             }
         }
-        .filter { (_, timestamp) ->
-            val age = Duration.between(timestamp, now)
 
-            if (isDaily) {
-                age.toDays() < 7 && !age.isNegative
-            } else {
-                age.toHours() < 7 && !age.isNegative
-            }
+    val periods = if (isDaily) {
+        (6 downTo 0).map {
+            now.toLocalDate().minusDays(it.toLong())
         }
-        .sortedByDescending { it.second }
-        .take(7)
+    } else {
+        val currentHour = now.truncatedTo(ChronoUnit.HOURS)
+
+        (6 downTo 0).map {
+            currentHour.minusHours(it.toLong())
+        }
+    }
 
     Column(
         modifier = Modifier
@@ -69,16 +77,28 @@ fun WeatherHistory(
 
         Spacer(modifier = Modifier.height(8.dp))
 
-        if (filteredReadings.isEmpty()) {
-            Text(
-                text = "No historical readings available.",
-                style = MaterialTheme.typography.bodyMedium
-            )
-        } else {
-            LazyColumn(
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                items(filteredReadings) { (reading, timestamp) ->
+        LazyColumn(
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            items(periods) { period ->
+
+                val latestReading = filteredReadings
+                    .filter { (_, timestamp) ->
+                        if (isDaily) {
+                            timestamp.toLocalDate() == period
+                        } else {
+                            timestamp.truncatedTo(ChronoUnit.HOURS) == period
+                        }
+                    }
+                    .maxByOrNull { it.second }
+
+                if (latestReading == null) {
+                    Text(
+                        text = "${period}  |  No reading",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                } else {
+                    val (reading, timestamp) = latestReading
 
                     val temperature = reading.temperature?.let {
                         val converted = if (temperatureUnit == "°F") {
@@ -102,19 +122,15 @@ fun WeatherHistory(
                         "%.0f lux".format(it)
                     } ?: "--"
 
-                    val formattedTime = timestamp
-                        .atZone(java.time.ZoneId.systemDefault())
-                        .let {
-                            if (isDaily) {
-                                it.format(
-                                    java.time.format.DateTimeFormatter.ofPattern("dd MMM")
-                                )
-                            } else {
-                                it.format(
-                                    java.time.format.DateTimeFormatter.ofPattern("HH:mm")
-                                )
-                            }
-                        }
+                    val formattedTime = if (isDaily) {
+                        timestamp.format(
+                            DateTimeFormatter.ofPattern("dd MMM")
+                        )
+                    } else {
+                        timestamp.format(
+                            DateTimeFormatter.ofPattern("HH:mm")
+                        )
+                    }
 
                     Text(
                         text = "$formattedTime  |  $temperature  |  $humidity  |  $pressure  |  $light",
