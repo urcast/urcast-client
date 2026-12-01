@@ -1,5 +1,6 @@
 package com.example.urcast.screens
 
+import android.R.attr.enabled
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -7,6 +8,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.example.urcast.NotificationPreferences
+import android.widget.Toast
 
 @Composable
 fun NotificationSettings() {
@@ -52,9 +54,15 @@ fun NotificationSettings() {
             title = "Rain alerts",
             description = "Notify me when rain is expected.",
             checked = rainAlerts,
-            onCheckedChange = {
-                rainAlerts = it
-                preferences.setEnabled("rain_alerts", it)
+            onCheckedChange = { enabled ->
+                rainAlerts = enabled
+                preferences.setEnabled("rain_alerts", enabled)
+
+                Toast.makeText(
+                    context,
+                    if (enabled) "Rain alerts enabled" else "Rain alerts disabled",
+                    Toast.LENGTH_SHORT
+                ).show()
             }
         )
 
@@ -62,9 +70,14 @@ fun NotificationSettings() {
             title = "Weather warnings",
             description = "Receive severe weather alerts.",
             checked = weatherWarnings,
-            onCheckedChange = {
-                weatherWarnings = it
-                preferences.setEnabled("weather_warnings", it)
+            onCheckedChange = {enabled ->
+                weatherWarnings = enabled
+                preferences.setEnabled("weather_warnings", enabled)
+                Toast.makeText(
+                    context,
+                    if (enabled) "Weather warnings enabled" else "Weather warnings disabled",
+                    Toast.LENGTH_SHORT
+                ).show()
             }
         )
 
@@ -72,9 +85,14 @@ fun NotificationSettings() {
             title = "Temperature alerts",
             description = "Notify me about unusual temperatures.",
             checked = temperatureAlerts,
-            onCheckedChange = {
-                temperatureAlerts = it
-                preferences.setEnabled("temperature_alerts", it)
+            onCheckedChange = {enabled ->
+                temperatureAlerts = enabled
+                preferences.setEnabled("temperature_alerts", enabled)
+                Toast.makeText(
+                    context,
+                    if (enabled) "Temperature alerts enabled" else "Temperature alerts disabled",
+                    Toast.LENGTH_SHORT
+                ).show()
             }
         )
 
