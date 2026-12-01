@@ -9,7 +9,9 @@ import retrofit2.http.POST
 import com.example.urcast.data.remote.dto.RegisterRequest
 import com.example.urcast.data.remote.dto.RegisterResponse
 import com.example.urcast.data.remote.dto.ReadingDto
+import com.example.urcast.data.remote.dto.ConditionsResponseDto
 import retrofit2.http.Path
+import retrofit2.http.Query
 import retrofit2.http.PUT
 import retrofit2.http.PATCH
 import retrofit2.http.DELETE
@@ -38,6 +40,13 @@ interface UrCastApiService {
     suspend fun getReading(
         @Path("reading_id") readingId: Int
     ): ReadingDto
+
+    @GET("api/node/{node_id}/conditions")
+    suspend fun getConditions(
+        @Path("node_id") nodeId: Int,
+        @Query("hours") hours: Int = 24,
+        @Query("limit") limit: Int = 500
+    ): ConditionsResponseDto
 
     @POST("api/node")
     suspend fun createNode(
