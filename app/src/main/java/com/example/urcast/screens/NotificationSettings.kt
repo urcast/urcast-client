@@ -107,9 +107,14 @@ fun NotificationSettings() {
             title = "Node offline",
             description = "When my weather station disconnects.",
             checked = nodeOffline,
-            onCheckedChange = {
-                nodeOffline = it
-                preferences.setEnabled("node_offline", it)
+            onCheckedChange = {enabled ->
+                nodeOffline = enabled
+                preferences.setEnabled("node_offline", enabled)
+                Toast.makeText(
+                    context,
+                    if (enabled) "Node offline notifications enabled" else "Node offline notifications disabled",
+                    Toast.LENGTH_SHORT
+                ).show()
             }
         )
 
@@ -117,9 +122,14 @@ fun NotificationSettings() {
             title = "Sensor problems",
             description = "When a hardware component stops responding.",
             checked = sensorProblems,
-            onCheckedChange = {
-                sensorProblems = it
-                preferences.setEnabled("sensor_problems", it)
+            onCheckedChange = { enabled ->
+                sensorProblems = enabled
+                preferences.setEnabled("sensor_problems", enabled)
+                Toast.makeText(
+                    context,
+                    if (enabled) "Sensor problems notifications enabled" else "Sensor problems notifications disabled",
+                    Toast.LENGTH_SHORT
+                ).show()
             }
         )
     }
