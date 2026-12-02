@@ -10,6 +10,8 @@ import com.example.urcast.data.remote.dto.RegisterRequest
 import com.example.urcast.data.remote.dto.RegisterResponse
 import com.example.urcast.data.remote.dto.ReadingDto
 import com.example.urcast.data.remote.dto.ConditionsResponseDto
+import com.example.urcast.data.remote.dto.DailyForecastResponseDto
+import com.example.urcast.data.remote.dto.HourlyForecastResponseDto
 import retrofit2.http.Path
 import retrofit2.http.Query
 import retrofit2.http.PUT
@@ -47,6 +49,18 @@ interface UrCastApiService {
         @Query("hours") hours: Int = 24,
         @Query("limit") limit: Int = 500
     ): ConditionsResponseDto
+
+    @GET("api/node/{node_id}/forecast/hourly")
+    suspend fun getHourlyForecast(
+        @Path("node_id") nodeId: Int,
+        @Query("hours") hours: Int = 7
+    ): HourlyForecastResponseDto
+
+    @GET("api/node/{node_id}/forecast/daily")
+    suspend fun getDailyForecast(
+        @Path("node_id") nodeId: Int,
+        @Query("days") days: Int = 7
+    ): DailyForecastResponseDto
 
     @POST("api/node")
     suspend fun createNode(
