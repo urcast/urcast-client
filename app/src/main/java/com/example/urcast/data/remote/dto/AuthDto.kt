@@ -23,3 +23,8 @@ data class RegisterResponse(
     val role: String,
     val created_at: String
 )
+
+data class ChangePasswordRequest(
+    val current_password: String,
+    val new_password: String
+)

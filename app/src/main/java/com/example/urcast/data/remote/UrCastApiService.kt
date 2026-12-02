@@ -19,6 +19,7 @@ import retrofit2.http.PATCH
 import retrofit2.http.DELETE
 import com.example.urcast.data.remote.dto.CreateNodeRequest
 import com.example.urcast.data.remote.dto.UpdateNodeRequest
+import com.example.urcast.data.remote.dto.ChangePasswordRequest
 
 interface UrCastApiService {
 
@@ -34,6 +35,11 @@ interface UrCastApiService {
     suspend fun register(
         @Body request: RegisterRequest
     ): RegisterResponse
+
+    @POST("api/auth/password")
+    suspend fun changePassword(
+        @Body request: ChangePasswordRequest
+    ): retrofit2.Response<Unit>
 
     @GET("api/readings")
     suspend fun getReadings(): List<ReadingDto>

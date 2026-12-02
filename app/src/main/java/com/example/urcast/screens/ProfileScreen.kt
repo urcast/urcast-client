@@ -22,6 +22,7 @@ import com.example.urcast.components.ErrorBanner
 import com.example.urcast.data.remote.TokenManager
 import com.example.urcast.data.remote.dto.NodeDto
 import com.example.urcast.viewmodel.AuthViewModel
+import com.example.urcast.viewmodel.ChangePasswordViewModel
 import com.example.urcast.viewmodel.NodeViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -37,6 +38,7 @@ fun ProfileScreen(
     var isRegisteringNode by remember { mutableStateOf(false) }
     var isRegisteringContributor by remember { mutableStateOf(false) }
     var isEditingNode by remember { mutableStateOf(false) }
+    var isChangingPassword by remember { mutableStateOf(false) }
 
     // ViewModels
     val nodeViewModel: NodeViewModel = viewModel()
@@ -44,6 +46,9 @@ fun ProfileScreen(
 
     val authViewModel: AuthViewModel = viewModel()
     val authState by authViewModel.uiState.collectAsState()
+
+    val changePasswordViewModel: ChangePasswordViewModel = viewModel()
+    val changePasswordState by changePasswordViewModel.uiState.collectAsState()
 
     // Selected node
     var selectedNode by remember {
@@ -67,6 +72,17 @@ fun ProfileScreen(
         if (authState.isRegistrationSuccessful) {
             isRegisteringContributor = false
             authViewModel.resetState()
+        }
+    }
+
+    // If the session is gone, the token has already been cleared: send the user to login.
+    LaunchedEffect(changePasswordState.sessionExpired) {
+        if (changePasswordState.sessionExpired) {
+            isChangingPassword = false
+            changePasswordViewModel.resetState()
+            authViewModel.resetState()
+            loginEmail = ""
+            onLogout()
         }
     }
 
@@ -108,6 +124,22 @@ fun ProfileScreen(
             onCancel = {
                 isRegisteringNode = false
             }
+        )
+
+    } else if (isChangingPassword) {
+
+        ChangePasswordScreen(
+            onBack = {
+                changePasswordViewModel.resetState()
+                isChangingPassword = false
+            },
+            onSubmit = { current, new ->
+                changePasswordViewModel.changePassword(current, new)
+            },
+            isLoading = changePasswordState.isLoading,
+            isSuccess = changePasswordState.isSuccess,
+            errorMessage = changePasswordState.errorMessage,
+            errorField = changePasswordState.errorField
         )
 
     } else if (isEditingNode && selectedNode != null) {
@@ -207,6 +239,19 @@ fun ProfileScreen(
                         )
                     }
                 }
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            // Account actions
+            OutlinedButton(
+                onClick = {
+                    changePasswordViewModel.resetState()
+                    isChangingPassword = true
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("Change Password")
             }
 
             Spacer(modifier = Modifier.height(20.dp))
