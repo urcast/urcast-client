@@ -11,8 +11,11 @@ import com.example.urcast.data.remote.dto.HourlyForecastResponseDto
 import com.example.urcast.data.remote.dto.NodeDto
 import com.example.urcast.data.remote.dto.ReadingDto
 import com.example.urcast.data.repository.NodeRepository
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import com.example.urcast.data.remote.dto.CreateNodeRequest
 import com.example.urcast.data.remote.dto.UpdateNodeRequest
@@ -24,6 +27,8 @@ data class NodesUiState(
     val hourlyForecastsByNode: Map<Int, HourlyForecastResponseDto> = emptyMap(),
     val dailyForecastsByNode: Map<Int, DailyForecastResponseDto> = emptyMap(),
     val isLoading: Boolean = false,
+    val isRefreshing: Boolean = false,
+    val lastUpdated: Long? = null,
     val error: AppError? = null
 ) {
     val errorMessage: String? get() = error?.message
@@ -48,10 +53,34 @@ class NodeViewModel(
 
     val uiState = _uiState.asStateFlow()
 
+    private var refreshJob: Job? = null
+
+    /** The node whose conditions/forecasts are currently being displayed, if any. */
+    private var activeNodeId: Int? = null
+
     init {
         fetchData()
+        startAutoRefresh()
     }
 
+    /**
+     * Re-fetches weather data on a fixed interval so the dashboard stays current
+     * without the user having to do anything. Runs for the lifetime of the ViewModel.
+     */
+    private fun startAutoRefresh(intervalMs: Long = AUTO_REFRESH_INTERVAL_MS) {
+        refreshJob?.cancel()
+        refreshJob = viewModelScope.launch {
+            while (isActive) {
+                delay(intervalMs)
+                refresh()
+            }
+        }
+    }
+
+    /**
+     * Fetches nodes and readings in the background without clearing the screen.
+     * Use [fetchData] for the initial load (which shows the full-screen loader).
+     */
     fun fetchData() {
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(
@@ -67,6 +96,7 @@ class NodeViewModel(
                     nodes = nodes,
                     readings = readings,
                     isLoading = false,
+                    lastUpdated = System.currentTimeMillis(),
                     error = null
                 )
 
@@ -79,7 +109,44 @@ class NodeViewModel(
         }
     }
 
+    /**
+     * Refreshes everything currently on screen. This is used by periodic auto-refresh
+     * and by pull-to-refresh. It keeps existing data visible while updating and
+     * exposes progress through [NodesUiState.isRefreshing].
+     */
+    fun refresh() {
+        if (_uiState.value.isRefreshing) return
+
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(isRefreshing = true, error = null)
+
+            try {
+                val nodes = repository.getNodes()
+                val readings = repository.getReadings()
+
+                _uiState.value = _uiState.value.copy(
+                    nodes = nodes,
+                    readings = readings,
+                    lastUpdated = System.currentTimeMillis(),
+                    error = null
+                )
+
+                activeNodeId?.let { nodeId ->
+                    loadConditions(nodeId)
+                    loadForecasts(nodeId)
+                }
+            } catch (e: Exception) {
+                _uiState.value = _uiState.value.copy(
+                    error = NetworkErrorMapper.map(e)
+                )
+            } finally {
+                _uiState.value = _uiState.value.copy(isRefreshing = false)
+            }
+        }
+    }
+
     fun loadConditions(nodeId: Int, hours: Int = 24) {
+        activeNodeId = nodeId
         viewModelScope.launch {
             try {
                 val conditions = repository.getConditions(nodeId, hours)
@@ -94,6 +161,7 @@ class NodeViewModel(
     }
 
     fun loadForecasts(nodeId: Int, hours: Int = 7, days: Int = 7) {
+        activeNodeId = nodeId
         viewModelScope.launch {
             val hourly = runCatching {
                 repository.getHourlyForecast(nodeId, hours)
@@ -177,5 +245,15 @@ class NodeViewModel(
                 )
             }
         }
+    }
+
+    override fun onCleared() {
+        refreshJob?.cancel()
+        super.onCleared()
+    }
+
+    companion object {
+        /** How often the dashboard re-fetches weather data in the background. */
+        const val AUTO_REFRESH_INTERVAL_MS = 60_000L
     }
 }
