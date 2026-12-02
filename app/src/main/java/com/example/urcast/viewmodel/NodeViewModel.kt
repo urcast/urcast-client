@@ -2,6 +2,9 @@ package com.example.urcast.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.urcast.data.remote.AppError
+import com.example.urcast.data.remote.ErrorKind
+import com.example.urcast.data.remote.NetworkErrorMapper
 import com.example.urcast.data.remote.dto.ConditionsResponseDto
 import com.example.urcast.data.remote.dto.DailyForecastResponseDto
 import com.example.urcast.data.remote.dto.HourlyForecastResponseDto
@@ -21,8 +24,21 @@ data class NodesUiState(
     val hourlyForecastsByNode: Map<Int, HourlyForecastResponseDto> = emptyMap(),
     val dailyForecastsByNode: Map<Int, DailyForecastResponseDto> = emptyMap(),
     val isLoading: Boolean = false,
-    val errorMessage: String? = null
-)
+    val error: AppError? = null
+) {
+    val errorMessage: String? get() = error?.message
+
+    val errorDetails: String? get() = error?.technicalDetails
+
+    val canRetry: Boolean
+        get() = error != null && error.kind in setOf(
+            ErrorKind.NO_CONNECTION,
+            ErrorKind.TIMEOUT,
+            ErrorKind.SERVER_UNAVAILABLE,
+            ErrorKind.SERVER_ERROR,
+            ErrorKind.UNKNOWN
+        )
+}
 
 class NodeViewModel(
     private val repository: NodeRepository = NodeRepository()
@@ -42,7 +58,7 @@ class NodeViewModel(
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(
                 isLoading = true,
-                errorMessage = null
+                error = null
             )
 
             try {
@@ -53,13 +69,13 @@ class NodeViewModel(
                     nodes = nodes,
                     readings = readings,
                     isLoading = false,
-                    errorMessage = null
+                    error = null
                 )
 
             } catch (e: Exception) {
                 _uiState.value = _uiState.value.copy(
                     isLoading = false,
-                    errorMessage = e.message ?: "Unable to load weather data"
+                    error = NetworkErrorMapper.map(e)
                 )
             }
         }
@@ -115,7 +131,7 @@ class NodeViewModel(
 
             } catch (e: Exception) {
                 _uiState.value = _uiState.value.copy(
-                    errorMessage = e.message ?: "Unable to register node"
+                    error = NetworkErrorMapper.map(e)
                 )
             }
         }
@@ -133,7 +149,7 @@ class NodeViewModel(
                 onSuccess(updatedNode)
             } catch (e: Exception) {
                 _uiState.value = _uiState.value.copy(
-                    errorMessage = e.message ?: "Unable to update node"
+                    error = NetworkErrorMapper.map(e)
                 )
             }
         }
@@ -150,7 +166,7 @@ class NodeViewModel(
                 onSuccess()
             } catch (e: Exception) {
                 _uiState.value = _uiState.value.copy(
-                    errorMessage = e.message ?: "Unable to delete node"
+                    error = NetworkErrorMapper.map(e)
                 )
             }
         }
