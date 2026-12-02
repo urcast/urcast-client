@@ -128,7 +128,6 @@ fun RegisterNodeScreen(
             Spacer(modifier = Modifier.height(8.dp))
             ErrorBanner(
                 message = it,
-                details = uiState.errorDetails,
                 onRetry = if (isValidInput) {
                     { submit() }
                 } else {

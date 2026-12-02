@@ -3,14 +3,13 @@ package com.example.urcast.data.remote
 /**
  * A structured, user-facing error produced when a network or API call fails.
  *
- * [message] is safe to show directly in the UI. [technicalDetails] carries the
- * raw underlying information (exception name, HTTP status, response body, ...)
- * so users can troubleshoot or report the problem.
+ * [message] is always safe to show directly in the UI and is written in plain
+ * language. Raw technical details (exception text, status codes, response
+ * bodies) are deliberately not stored here so they cannot leak into the UI.
  */
 data class AppError(
     val kind: ErrorKind,
-    val message: String,
-    val technicalDetails: String? = null
+    val message: String
 )
 
 enum class ErrorKind {

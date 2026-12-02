@@ -18,8 +18,6 @@ data class AuthUiState(
 ) {
     val errorMessage: String? get() = error?.message
 
-    val errorDetails: String? get() = error?.technicalDetails
-
     val canRetry: Boolean
         get() = error != null && error.kind != com.example.urcast.data.remote.ErrorKind.VALIDATION &&
                 error.kind != com.example.urcast.data.remote.ErrorKind.UNAUTHORIZED

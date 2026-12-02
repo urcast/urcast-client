@@ -13,8 +13,7 @@ fun RegisterContributorScreen(
     onRegister: (String, String, String) -> Unit,
     onBackToLogin: () -> Unit,
     isLoading: Boolean = false,
-    errorMessage: String? = null,
-    errorDetails: String? = null
+    errorMessage: String? = null
 ) {
     var username by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
@@ -83,10 +82,7 @@ fun RegisterContributorScreen(
 
         displayedError?.let {
             Spacer(Modifier.height(8.dp))
-            ErrorBanner(
-                message = it,
-                details = if (validationError == null) errorDetails else null
-            )
+            ErrorBanner(message = it)
         }
 
         Spacer(Modifier.height(20.dp))

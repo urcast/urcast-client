@@ -79,8 +79,7 @@ fun ProfileScreen(
                 authViewModel.resetState()
             },
             isLoading = authState.isLoading,
-            errorMessage = authState.errorMessage,
-            errorDetails = authState.errorDetails
+            errorMessage = authState.errorMessage
         )
 
     } else if (!isLoggedIn) {
@@ -95,8 +94,7 @@ fun ProfileScreen(
                 isRegisteringContributor = true
             },
             isLoading = authState.isLoading,
-            errorMessage = authState.errorMessage,
-            errorDetails = authState.errorDetails
+            errorMessage = authState.errorMessage
         )
 
     } else if (isRegisteringNode) {
@@ -235,7 +233,6 @@ fun ProfileScreen(
 
                     ErrorBanner(
                         message = nodeState.errorMessage!!,
-                        details = nodeState.errorDetails,
                         onRetry = if (nodeState.canRetry) {
                             { nodeViewModel.fetchData() }
                         } else {

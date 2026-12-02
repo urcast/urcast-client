@@ -184,7 +184,6 @@ fun MainLayout(
                         uiState.errorMessage != null -> {
                             ErrorBanner(
                                 message = uiState.errorMessage!!,
-                                details = uiState.errorDetails,
                                 onRetry = if (uiState.canRetry) {
                                     { nodeViewModel.fetchData() }
                                 } else {

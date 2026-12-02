@@ -28,8 +28,6 @@ data class NodesUiState(
 ) {
     val errorMessage: String? get() = error?.message
 
-    val errorDetails: String? get() = error?.technicalDetails
-
     val canRetry: Boolean
         get() = error != null && error.kind in setOf(
             ErrorKind.NO_CONNECTION,

@@ -161,7 +161,6 @@ fun EditNodeScreen(
             Spacer(modifier = Modifier.height(8.dp))
             ErrorBanner(
                 message = it,
-                details = uiState.errorDetails,
                 onRetry = if (uiState.canRetry) {
                     { save() }
                 } else {

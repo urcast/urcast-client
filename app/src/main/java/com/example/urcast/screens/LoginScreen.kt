@@ -21,8 +21,7 @@ fun LoginScreen(
     onLogin: (String, String) -> Unit,
     onSignUp: () -> Unit,
     isLoading: Boolean = false,
-    errorMessage: String? = null,
-    errorDetails: String? = null
+    errorMessage: String? = null
 ) {
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
@@ -70,10 +69,7 @@ fun LoginScreen(
 
         errorMessage?.let { error ->
             Spacer(modifier = Modifier.height(12.dp))
-            ErrorBanner(
-                message = error,
-                details = errorDetails
-            )
+            ErrorBanner(message = error)
         }
 
         Spacer(modifier = Modifier.height(16.dp))

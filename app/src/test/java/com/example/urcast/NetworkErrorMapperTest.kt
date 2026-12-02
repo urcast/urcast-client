@@ -5,7 +5,7 @@ import com.example.urcast.data.remote.NetworkErrorMapper
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import retrofit2.HttpException
@@ -52,7 +52,7 @@ class NetworkErrorMapperTest {
         val error = NetworkErrorMapper.map(httpException(502))
         assertEquals(ErrorKind.SERVER_UNAVAILABLE, error.kind)
         assertTrue(error.message.contains("unavailable", ignoreCase = true))
-        assertTrue(error.technicalDetails!!.contains("502"))
+        assertFalse(error.message.contains("502"))
     }
 
     @Test
@@ -87,10 +87,9 @@ class NetworkErrorMapperTest {
     }
 
     @Test
-    fun unknownExceptionHasDetails() {
+    fun unknownExceptionHasFriendlyMessage() {
         val error = NetworkErrorMapper.map(IllegalStateException("boom"))
         assertEquals(ErrorKind.UNKNOWN, error.kind)
-        assertNotNull(error.technicalDetails)
-        assertTrue(error.technicalDetails!!.contains("boom"))
+        assertEquals("Something went wrong. Please try again.", error.message)
     }
 }
