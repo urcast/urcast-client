@@ -1,14 +1,18 @@
 package com.example.urcast.screens
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Place
@@ -25,12 +29,13 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.urcast.R
 import com.example.urcast.WeatherNode
+import com.example.urcast.data.remote.TokenManager
 import com.example.urcast.viewmodel.NodeViewModel
 import com.example.urcast.components.ErrorBanner
 import com.example.urcast.components.selectWeatherIcon
 
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun MainLayout(
     isDarkTheme: Boolean,
@@ -114,8 +119,14 @@ fun MainLayout(
         }
     }
 
-    var isLoggedIn by remember { mutableStateOf(false) }
-    var activeUser by remember { mutableStateOf("Guest User") }
+    var isLoggedIn by remember { mutableStateOf(TokenManager.currentEmail != null) }
+    var activeUser by remember {
+        mutableStateOf(TokenManager.currentEmail ?: "Guest User")
+    }
+
+    // Hide the bottom navigation while the keyboard is open so it does not
+    // cover form fields and buttons.
+    val isKeyboardVisible = WindowInsets.isImeVisible
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -150,6 +161,11 @@ fun MainLayout(
             )
         },
         bottomBar = {
+            AnimatedVisibility(
+                visible = !isKeyboardVisible,
+                enter = slideInVertically { it } + fadeIn(),
+                exit = slideOutVertically { it } + fadeOut()
+            ) {
             NavigationBar(
                 containerColor = MaterialTheme.colorScheme.surface,
                 tonalElevation = 3.dp
@@ -183,6 +199,7 @@ fun MainLayout(
                     },
                     label = { Text("Profile") }
                 )
+            }
             }
         }
     ) { innerPadding ->
@@ -291,12 +308,14 @@ fun MainLayout(
                         username = activeUser,
                         temperatureUnit = temperatureUnit,
                         onLoginSuccess = { user ->
+                            TokenManager.currentEmail = user
                             activeUser = user
                             isLoggedIn = true
                         },
                         onLogout = {
                             isLoggedIn = false
                             activeUser = "Guest User"
+                            TokenManager.clear()
                         }
                     )
 
