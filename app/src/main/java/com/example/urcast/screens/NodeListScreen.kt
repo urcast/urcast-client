@@ -12,6 +12,16 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import com.example.urcast.data.remote.dto.NodeDto
 
 @Composable
@@ -58,8 +68,13 @@ fun NodeListScreen() {
 @Composable
 fun RegisteredNodeDetailsScreen(
     node: NodeDto,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onEditNode: (() -> Unit)? = null,
+    onDeleteNode: (() -> Unit)? = null,
+    isOwner: Boolean = false
 ) {
+    var showDeleteDialog by remember { mutableStateOf(false) }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -84,16 +99,82 @@ fun RegisteredNodeDetailsScreen(
         Spacer(Modifier.height(12.dp))
 
         Text("Node ID: ${node.node_id}")
+        Text("Owner ID: ${node.user_id}")
         Text("Location: ${node.location_name ?: "Not provided"}")
+        Text("Latitude: ${node.latitude ?: "Not provided"}")
+        Text("Longitude: ${node.longitude ?: "Not provided"}")
         Text("Status: ${node.status}")
         Text("Installed: ${node.installed_at ?: "Unknown"}")
         Text("Last seen: ${node.last_seen ?: "Not recorded"}")
+
+        if (isOwner) {
+            Spacer(Modifier.height(20.dp))
+
+            if (onEditNode != null) {
+                Button(
+                    onClick = onEditNode,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Edit,
+                        contentDescription = null
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text("Edit Weather Node")
+                }
+            }
+
+            if (onDeleteNode != null) {
+                Spacer(Modifier.height(10.dp))
+
+                Button(
+                    onClick = { showDeleteDialog = true },
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error
+                    )
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Delete,
+                        contentDescription = null
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text("Delete Weather Node")
+                }
+            }
+        }
 
         Spacer(Modifier.height(20.dp))
 
         Text(
             "Sensor readings and hardware diagnostics will appear here " +
                     "when their API endpoints are connected."
+        )
+    }
+
+    if (showDeleteDialog) {
+        AlertDialog(
+            onDismissRequest = { showDeleteDialog = false },
+            title = { Text("Delete Weather Node") },
+            text = { Text("Are you sure you want to delete '${node.node_name}'? This action cannot be undone.") },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showDeleteDialog = false
+                        onDeleteNode?.invoke()
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error
+                    )
+                ) {
+                    Text("Delete")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteDialog = false }) {
+                    Text("Cancel")
+                }
+            }
         )
     }
 }

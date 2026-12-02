@@ -8,6 +8,7 @@ import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.*
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
@@ -17,6 +18,9 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.urcast.R
 import com.example.urcast.WeatherNode
 import com.example.urcast.viewmodel.NodeViewModel
+import com.example.urcast.components.ErrorBanner
+import com.example.urcast.components.selectWeatherIcon
+
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -37,29 +41,69 @@ fun MainLayout(
 
     val nodes = remember(uiState.nodes, uiState.readings) {
         uiState.nodes.map { apiNode ->
-            val latestReading = uiState.readings
+
+            val nodeReadings = uiState.readings
                 .filter { it.node_id == apiNode.node_id }
-                .maxByOrNull { it.recorded_at }
+                .sortedBy { it.recorded_at }
+
+            val latestReading = nodeReadings.lastOrNull()
+            val previousReading = nodeReadings
+                .getOrNull(nodeReadings.lastIndex - 1)
+
+            val temperature = latestReading?.temperature
+            val humidity = latestReading?.humidity
+            val pressure = latestReading?.pressure
+            val lightLevel = latestReading?.light_level
+
+            val icon = selectWeatherIcon(
+                temperature = temperature,
+                humidity = humidity,
+                pressure = pressure,
+                previousPressure = previousReading?.pressure,
+                lightLevel = lightLevel,
+                previousLightLevel = previousReading?.light_level
+            )
 
             WeatherNode(
                 name = apiNode.node_name,
-                temperature = latestReading?.temperature ?: 0.0,
-                humidity = latestReading?.humidity?.toInt() ?: 0,
-                pressure = latestReading?.pressure?.toInt() ?: 0,
-                lightLevel = latestReading?.light_level?.toInt() ?: 0,
+                temperature = temperature,
+                humidity = humidity?.toInt(),
+                pressure = pressure,
+                lightLevel = lightLevel,
                 lastRecorded = latestReading?.recorded_at ?: "No readings yet",
-                iconFileName = "clear_day",
+                iconFileName = icon,
                 latitude = apiNode.latitude ?: 0.0,
                 longitude = apiNode.longitude ?: 0.0
             )
         }
     }
 
+
     var selectedNodeName by remember { mutableStateOf<String?>(null) }
 
     val selectedNode = nodes.firstOrNull {
         it.name == selectedNodeName
     } ?: nodes.firstOrNull()
+
+    val selectedApiNode = uiState.nodes.firstOrNull {
+        it.node_name == selectedNode?.name }
+
+    val selectedConditions = selectedApiNode?.let {
+        uiState.conditionsByNode[it.node_id]
+    }
+    val selectedHourlyForecast = selectedApiNode?.let {
+        uiState.hourlyForecastsByNode[it.node_id]
+    }
+    val selectedDailyForecast = selectedApiNode?.let {
+        uiState.dailyForecastsByNode[it.node_id]
+    }
+
+    LaunchedEffect(selectedApiNode?.node_id) {
+        selectedApiNode?.node_id?.let {
+            nodeViewModel.loadConditions(it)
+            nodeViewModel.loadForecasts(it)
+        }
+    }
 
     var isLoggedIn by remember { mutableStateOf(false) }
     var activeUser by remember { mutableStateOf("Guest User") }
@@ -139,18 +183,35 @@ fun MainLayout(
                         }
 
                         uiState.errorMessage != null -> {
-                            Text("Error: ${uiState.errorMessage}")
+                            ErrorBanner(
+                                message = uiState.errorMessage!!,
+                                onRetry = if (uiState.canRetry) {
+                                    { nodeViewModel.fetchData() }
+                                } else {
+                                    null
+                                },
+                                modifier = Modifier.padding(16.dp)
+                            )
                         }
 
                         selectedNode != null -> {
-                            HomeScreen(
-                                node = selectedNode,
-                                nodes = nodes,
-                                onNodeSelected = {
-                                    selectedNodeName = it.name
-                                },
-                                temperatureUnit = temperatureUnit
-                            )
+                            PullToRefreshBox(
+                                isRefreshing = uiState.isRefreshing,
+                                onRefresh = { nodeViewModel.refresh() },
+                                modifier = Modifier.fillMaxSize()
+                            ) {
+                                HomeScreen(
+                                    node = selectedNode,
+                                    nodes = nodes,
+                                    onNodeSelected = {
+                                        selectedNodeName = it.name
+                                    },
+                                    temperatureUnit = temperatureUnit,
+                                    conditions = selectedConditions,
+                                    hourlyForecast = selectedHourlyForecast,
+                                    dailyForecast = selectedDailyForecast
+                                )
+                            }
                         }
 
                         else -> {

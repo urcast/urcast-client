@@ -6,6 +6,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import com.example.urcast.components.ErrorBanner
 
 @Composable
 fun RegisterContributorScreen(
@@ -81,10 +82,7 @@ fun RegisterContributorScreen(
 
         displayedError?.let {
             Spacer(Modifier.height(8.dp))
-            Text(
-                text = it,
-                color = MaterialTheme.colorScheme.error
-            )
+            ErrorBanner(message = it)
         }
 
         Spacer(Modifier.height(20.dp))

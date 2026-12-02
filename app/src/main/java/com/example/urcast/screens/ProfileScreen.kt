@@ -11,16 +11,21 @@ import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.ExitToApp
 import androidx.compose.material3.*
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.urcast.components.ErrorBanner
+import com.example.urcast.data.remote.TokenManager
 import com.example.urcast.data.remote.dto.NodeDto
 import com.example.urcast.viewmodel.AuthViewModel
+import com.example.urcast.viewmodel.ChangePasswordViewModel
 import com.example.urcast.viewmodel.NodeViewModel
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProfileScreen(
     isLoggedIn: Boolean,
@@ -32,6 +37,8 @@ fun ProfileScreen(
     // Controls which screen is displayed
     var isRegisteringNode by remember { mutableStateOf(false) }
     var isRegisteringContributor by remember { mutableStateOf(false) }
+    var isEditingNode by remember { mutableStateOf(false) }
+    var isChangingPassword by remember { mutableStateOf(false) }
 
     // ViewModels
     val nodeViewModel: NodeViewModel = viewModel()
@@ -39,6 +46,9 @@ fun ProfileScreen(
 
     val authViewModel: AuthViewModel = viewModel()
     val authState by authViewModel.uiState.collectAsState()
+
+    val changePasswordViewModel: ChangePasswordViewModel = viewModel()
+    val changePasswordState by changePasswordViewModel.uiState.collectAsState()
 
     // Selected node
     var selectedNode by remember {
@@ -62,6 +72,17 @@ fun ProfileScreen(
         if (authState.isRegistrationSuccessful) {
             isRegisteringContributor = false
             authViewModel.resetState()
+        }
+    }
+
+    // If the session is gone, the token has already been cleared: send the user to login.
+    LaunchedEffect(changePasswordState.sessionExpired) {
+        if (changePasswordState.sessionExpired) {
+            isChangingPassword = false
+            changePasswordViewModel.resetState()
+            authViewModel.resetState()
+            loginEmail = ""
+            onLogout()
         }
     }
 
@@ -105,23 +126,70 @@ fun ProfileScreen(
             }
         )
 
+    } else if (isChangingPassword) {
+
+        ChangePasswordScreen(
+            onBack = {
+                changePasswordViewModel.resetState()
+                isChangingPassword = false
+            },
+            onSubmit = { current, new ->
+                changePasswordViewModel.changePassword(current, new)
+            },
+            isLoading = changePasswordState.isLoading,
+            isSuccess = changePasswordState.isSuccess,
+            errorMessage = changePasswordState.errorMessage,
+            errorField = changePasswordState.errorField
+        )
+
+    } else if (isEditingNode && selectedNode != null) {
+
+        EditNodeScreen(
+            node = selectedNode!!,
+            onNodeUpdated = { updatedNode ->
+                selectedNode = updatedNode
+                isEditingNode = false
+            },
+            onCancel = {
+                isEditingNode = false
+            }
+        )
+
     } else if (selectedNode != null) {
+
+        val isOwner = remember(selectedNode, TokenManager.currentUserId, isLoggedIn) {
+            isLoggedIn && (TokenManager.currentUserId == null || TokenManager.currentUserId == selectedNode!!.user_id)
+        }
 
         RegisteredNodeDetailsScreen(
             node = selectedNode!!,
             onBack = {
                 selectedNode = null
-            }
+            },
+            onEditNode = {
+                isEditingNode = true
+            },
+            onDeleteNode = {
+                nodeViewModel.deleteNode(selectedNode!!.node_id) {
+                    selectedNode = null
+                }
+            },
+            isOwner = isOwner
         )
 
     } else {
 
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp)
+        PullToRefreshBox(
+            isRefreshing = nodeState.isRefreshing,
+            onRefresh = { nodeViewModel.refresh() },
+            modifier = Modifier.fillMaxSize()
         ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(16.dp)
+            ) {
 
             // Account Header Card
             Card(
@@ -173,6 +241,19 @@ fun ProfileScreen(
                 }
             }
 
+            Spacer(modifier = Modifier.height(12.dp))
+
+            // Account actions
+            OutlinedButton(
+                onClick = {
+                    changePasswordViewModel.resetState()
+                    isChangingPassword = true
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("Change Password")
+            }
+
             Spacer(modifier = Modifier.height(20.dp))
 
             // User Registered Nodes Section
@@ -184,6 +265,14 @@ fun ProfileScreen(
 
             Spacer(modifier = Modifier.height(8.dp))
 
+            val myNodes = remember(nodeState.nodes, TokenManager.currentUserId) {
+                if (TokenManager.currentUserId != null) {
+                    nodeState.nodes.filter { it.user_id == TokenManager.currentUserId }
+                } else {
+                    nodeState.nodes
+                }
+            }
+
             // Node List
             when {
                 nodeState.isLoading -> {
@@ -194,28 +283,24 @@ fun ProfileScreen(
 
                 nodeState.errorMessage != null -> {
 
-                    Text(
-                        text = nodeState.errorMessage!!,
-                        color = MaterialTheme.colorScheme.error
-                    )
-
-                    Button(
-                        onClick = {
-                            nodeViewModel.fetchData()
+                    ErrorBanner(
+                        message = nodeState.errorMessage!!,
+                        onRetry = if (nodeState.canRetry) {
+                            { nodeViewModel.fetchData() }
+                        } else {
+                            null
                         }
-                    ) {
-                        Text("Retry")
-                    }
+                    )
                 }
 
-                nodeState.nodes.isEmpty() -> {
+                myNodes.isEmpty() -> {
 
                     Text("No registered weather nodes found.")
                 }
 
                 else -> {
 
-                    nodeState.nodes.forEach { node ->
+                    myNodes.forEach { node ->
 
                         Card(
                             modifier = Modifier
@@ -285,6 +370,7 @@ fun ProfileScreen(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text("Register New Weather Node")
+            }
             }
         }
     }
