@@ -1,5 +1,12 @@
 package com.example.urcast.screens
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
@@ -10,6 +17,7 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.*
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -73,7 +81,8 @@ fun MainLayout(
                 lastRecorded = latestReading?.recorded_at ?: "No readings yet",
                 iconFileName = icon,
                 latitude = apiNode.latitude ?: 0.0,
-                longitude = apiNode.longitude ?: 0.0
+                longitude = apiNode.longitude ?: 0.0,
+                locationName = apiNode.location_name
             )
         }
     }
@@ -109,8 +118,13 @@ fun MainLayout(
     var activeUser by remember { mutableStateOf("Guest User") }
 
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             CenterAlignedTopAppBar(
+                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    titleContentColor = MaterialTheme.colorScheme.onSurface
+                ),
                 title = {
                     Image(
                         painter = painterResource(
@@ -121,7 +135,7 @@ fun MainLayout(
                             }
                         ),
                         contentDescription = "urcast logo",
-                        modifier = Modifier.height(60.dp),
+                        modifier = Modifier.height(56.dp),
                         contentScale = ContentScale.Fit
                     )
                 },
@@ -136,7 +150,10 @@ fun MainLayout(
             )
         },
         bottomBar = {
-            NavigationBar {
+            NavigationBar(
+                containerColor = MaterialTheme.colorScheme.surface,
+                tonalElevation = 3.dp
+            ) {
                 NavigationBarItem(
                     selected = selectedScreen == "Home",
                     onClick = { selectedScreen = "Home" },
@@ -175,80 +192,125 @@ fun MainLayout(
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
-            when (selectedScreen) {
-                "Home" -> {
-                    when {
-                        uiState.isLoading -> {
-                            CircularProgressIndicator()
+            AnimatedContent(
+                targetState = selectedScreen,
+                transitionSpec = {
+                    (fadeIn(tween(220)) + slideInHorizontally(
+                        animationSpec = tween(280),
+                        initialOffsetX = { it / 12 }
+                    )) togetherWith (fadeOut(tween(160)) + slideOutHorizontally(
+                        animationSpec = tween(220),
+                        targetOffsetX = { -it / 12 }
+                    ))
+                },
+                label = "screenTransition"
+            ) { screen ->
+                when (screen) {
+                    "Home" -> {
+                        val homeState = when {
+                            uiState.isLoading -> "loading"
+                            uiState.errorMessage != null -> "error"
+                            selectedNode != null -> "content"
+                            else -> "empty"
                         }
 
-                        uiState.errorMessage != null -> {
-                            ErrorBanner(
-                                message = uiState.errorMessage!!,
-                                onRetry = if (uiState.canRetry) {
-                                    { nodeViewModel.fetchData() }
-                                } else {
-                                    null
-                                },
-                                modifier = Modifier.padding(16.dp)
-                            )
-                        }
+                        AnimatedContent(
+                            targetState = homeState,
+                            transitionSpec = {
+                                fadeIn(tween(220)) togetherWith fadeOut(tween(160))
+                            },
+                            label = "homeStateTransition"
+                        ) { state ->
+                            when (state) {
+                                "loading" -> {
+                                    Box(
+                                        modifier = Modifier.fillMaxSize(),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        CircularProgressIndicator()
+                                    }
+                                }
 
-                        selectedNode != null -> {
-                            PullToRefreshBox(
-                                isRefreshing = uiState.isRefreshing,
-                                onRefresh = { nodeViewModel.refresh() },
-                                modifier = Modifier.fillMaxSize()
-                            ) {
-                                HomeScreen(
-                                    node = selectedNode,
-                                    nodes = nodes,
-                                    onNodeSelected = {
-                                        selectedNodeName = it.name
-                                    },
-                                    temperatureUnit = temperatureUnit,
-                                    conditions = selectedConditions,
-                                    hourlyForecast = selectedHourlyForecast,
-                                    dailyForecast = selectedDailyForecast
-                                )
+                                "error" -> {
+                                    ErrorBanner(
+                                        message = uiState.errorMessage!!,
+                                        onRetry = if (uiState.canRetry) {
+                                            { nodeViewModel.fetchData() }
+                                        } else {
+                                            null
+                                        },
+                                        modifier = Modifier.padding(16.dp)
+                                    )
+                                }
+
+                                "content" -> {
+                                    PullToRefreshBox(
+                                        isRefreshing = uiState.isRefreshing,
+                                        onRefresh = { nodeViewModel.refresh() },
+                                        modifier = Modifier.fillMaxSize()
+                                    ) {
+                                        HomeScreen(
+                                            node = selectedNode!!,
+                                            nodes = nodes,
+                                            onNodeSelected = {
+                                                selectedNodeName = it.name
+                                            },
+                                            temperatureUnit = temperatureUnit,
+                                            conditions = selectedConditions,
+                                            hourlyForecast = selectedHourlyForecast,
+                                            dailyForecast = selectedDailyForecast
+                                        )
+                                    }
+                                }
+
+                                else -> {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .padding(32.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            text = "No weather stations found.",
+                                            style = MaterialTheme.typography.bodyLarge,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
                             }
                         }
+                    }
 
-                        else -> {
-                            Text("No weather stations found.")
+                    "Map" -> MapScreen(
+                        nodes = uiState.nodes,
+                        readings = uiState.readings
+                    )
+
+                    "Profile" -> ProfileScreen(
+                        isLoggedIn = isLoggedIn,
+                        username = activeUser,
+                        temperatureUnit = temperatureUnit,
+                        onLoginSuccess = { user ->
+                            activeUser = user
+                            isLoggedIn = true
+                        },
+                        onLogout = {
+                            isLoggedIn = false
+                            activeUser = "Guest User"
                         }
-                    }
+                    )
+
+                    "Settings" -> SettingsScreen(
+                        isDarkTheme = isDarkTheme,
+                        onThemeChange = onThemeChange,
+                        fontSize = fontSize,
+                        onFontSizeChange = onFontSizeChange,
+                        highContrast = highContrast,
+                        onHighContrastChange = onHighContrastChange,
+                        temperatureUnit = temperatureUnit,
+                        onTemperatureUnitChange = onTemperatureUnitChange
+                    )
                 }
-
-                "Map" -> MapScreen(
-                    nodes = uiState.nodes,
-                    readings = uiState.readings
-                )
-
-                "Profile" -> ProfileScreen(
-                    isLoggedIn = isLoggedIn,
-                    username = activeUser,
-                    temperatureUnit = temperatureUnit,
-                    onLoginSuccess = { user ->
-                        activeUser = user
-                        isLoggedIn = true
-                    },
-                    onLogout = {
-                        isLoggedIn = false
-                        activeUser = "Guest User"
-                    }
-                )
-
-                "Settings" -> SettingsScreen(
-                    isDarkTheme = isDarkTheme,
-                    onThemeChange = onThemeChange,
-                    fontSize = fontSize,
-                    onFontSizeChange = onFontSizeChange,
-                    highContrast = highContrast,
-                    onHighContrastChange = onHighContrastChange,
-                    temperatureUnit = temperatureUnit,
-                    onTemperatureUnitChange = onTemperatureUnitChange
-                )
             }
         }
     }

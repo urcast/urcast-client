@@ -1,9 +1,13 @@
 package com.example.urcast.screens
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -86,7 +90,26 @@ fun ProfileScreen(
         }
     }
 
-    if (!isLoggedIn && isRegisteringContributor) {
+    val profileScreenKey = when {
+        !isLoggedIn && isRegisteringContributor -> "registerContributor"
+        !isLoggedIn -> "login"
+        isRegisteringNode -> "registerNode"
+        isChangingPassword -> "changePassword"
+        isEditingNode && selectedNode != null -> "editNode"
+        selectedNode != null -> "nodeDetails"
+        else -> "overview"
+    }
+
+    AnimatedContent(
+        targetState = profileScreenKey,
+        transitionSpec = {
+            fadeIn(tween(220)) togetherWith fadeOut(tween(160))
+        },
+        label = "profileScreenTransition"
+    ) { screenKey ->
+
+    when (screenKey) {
+        "registerContributor" -> {
 
         RegisterContributorScreen(
             onRegister = { username, email, password ->
@@ -100,7 +123,9 @@ fun ProfileScreen(
             errorMessage = authState.errorMessage
         )
 
-    } else if (!isLoggedIn) {
+        }
+
+        "login" -> {
 
         LoginScreen(
             onLogin = { email, password ->
@@ -115,7 +140,9 @@ fun ProfileScreen(
             errorMessage = authState.errorMessage
         )
 
-    } else if (isRegisteringNode) {
+        }
+
+        "registerNode" -> {
 
         RegisterNodeScreen(
             onNodeRegistered = {
@@ -126,7 +153,9 @@ fun ProfileScreen(
             }
         )
 
-    } else if (isChangingPassword) {
+        }
+
+        "changePassword" -> {
 
         ChangePasswordScreen(
             onBack = {
@@ -142,7 +171,9 @@ fun ProfileScreen(
             errorField = changePasswordState.errorField
         )
 
-    } else if (isEditingNode && selectedNode != null) {
+        }
+
+        "editNode" -> {
 
         EditNodeScreen(
             node = selectedNode!!,
@@ -155,7 +186,9 @@ fun ProfileScreen(
             }
         )
 
-    } else if (selectedNode != null) {
+        }
+
+        "nodeDetails" -> {
 
         val isOwner = remember(selectedNode, TokenManager.currentUserId, isLoggedIn) {
             isLoggedIn && (TokenManager.currentUserId == null || TokenManager.currentUserId == selectedNode!!.user_id)
@@ -177,7 +210,9 @@ fun ProfileScreen(
             isOwner = isOwner
         )
 
-    } else {
+        }
+
+        else -> {
 
         PullToRefreshBox(
             isRefreshing = nodeState.isRefreshing,
@@ -194,12 +229,15 @@ fun ProfileScreen(
             // Account Header Card
             Card(
                 modifier = Modifier.fillMaxWidth(),
+                shape = MaterialTheme.shapes.large,
                 colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceVariant
-                )
+                    containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                ),
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
             ) {
                 Row(
-                    modifier = Modifier.padding(16.dp),
+                    modifier = Modifier.padding(20.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
@@ -216,7 +254,8 @@ fun ProfileScreen(
                         Text(
                             text = username,
                             style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
                             text = "Contributor",
@@ -277,8 +316,14 @@ fun ProfileScreen(
             when {
                 nodeState.isLoading -> {
 
-                    CircularProgressIndicator()
-                    Text("Loading weather nodes...")
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 32.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator()
+                    }
                 }
 
                 nodeState.errorMessage != null -> {
@@ -295,7 +340,21 @@ fun ProfileScreen(
 
                 myNodes.isEmpty() -> {
 
-                    Text("No registered weather nodes found.")
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = MaterialTheme.shapes.medium,
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceVariant
+                        ),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+                    ) {
+                        Text(
+                            text = "No registered weather nodes found.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(16.dp)
+                        )
+                    }
                 }
 
                 else -> {
@@ -309,7 +368,7 @@ fun ProfileScreen(
                                 .clickable {
                                     selectedNode = node
                                 },
-                            shape = RoundedCornerShape(16.dp)
+                            shape = MaterialTheme.shapes.medium
                         ) {
                             Row(
                                 modifier = Modifier.padding(16.dp),
@@ -367,12 +426,15 @@ fun ProfileScreen(
 
             Button(
                 onClick = { isRegisteringNode = true }, // Navigates to RegisterNodeScreen
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
+                shape = MaterialTheme.shapes.medium
             ) {
                 Text("Register New Weather Node")
             }
             }
         }
+        }
+    }
     }
 }
 
