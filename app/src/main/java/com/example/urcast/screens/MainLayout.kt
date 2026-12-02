@@ -89,9 +89,18 @@ fun MainLayout(
     val selectedConditions = selectedApiNode?.let {
         uiState.conditionsByNode[it.node_id]
     }
+    val selectedHourlyForecast = selectedApiNode?.let {
+        uiState.hourlyForecastsByNode[it.node_id]
+    }
+    val selectedDailyForecast = selectedApiNode?.let {
+        uiState.dailyForecastsByNode[it.node_id]
+    }
 
     LaunchedEffect(selectedApiNode?.node_id) {
-        selectedApiNode?.node_id?.let { nodeViewModel.loadConditions(it) }
+        selectedApiNode?.node_id?.let {
+            nodeViewModel.loadConditions(it)
+            nodeViewModel.loadForecasts(it)
+        }
     }
 
     var isLoggedIn by remember { mutableStateOf(false) }
@@ -183,7 +192,9 @@ fun MainLayout(
                                     selectedNodeName = it.name
                                 },
                                 temperatureUnit = temperatureUnit,
-                                conditions = selectedConditions
+                                conditions = selectedConditions,
+                                hourlyForecast = selectedHourlyForecast,
+                                dailyForecast = selectedDailyForecast
                             )
                         }
 

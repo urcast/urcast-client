@@ -24,6 +24,8 @@ import com.example.urcast.components.conditionLabel
 import com.example.urcast.components.getConditionIcon
 import com.example.urcast.components.getWeatherIcon
 import com.example.urcast.data.remote.dto.ConditionsResponseDto
+import com.example.urcast.data.remote.dto.DailyForecastResponseDto
+import com.example.urcast.data.remote.dto.HourlyForecastResponseDto
 
 private data class DisplayedMetric(
     val value: Double?,
@@ -34,7 +36,9 @@ private data class DisplayedMetric(
 fun WeatherDashboardScreen(
     node: WeatherNode,
     temperatureUnit: String,
-    conditions: ConditionsResponseDto?
+    conditions: ConditionsResponseDto?,
+    hourlyForecast: HourlyForecastResponseDto?,
+    dailyForecast: DailyForecastResponseDto?
 ) {
     val latest = conditions?.readings?.firstOrNull()
     val api = latest?.api
@@ -287,7 +291,9 @@ fun WeatherDashboardScreen(
 
         WeatherOverview(
             temperatureUnit = temperatureUnit,
-            readings = conditions?.readings.orEmpty()
+            readings = conditions?.readings.orEmpty(),
+            hourlyForecast = hourlyForecast,
+            dailyForecast = dailyForecast
         )
 
         Spacer(modifier = Modifier.height(20.dp))
