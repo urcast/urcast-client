@@ -3,6 +3,8 @@ package com.example.urcast.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.urcast.data.remote.dto.ConditionsResponseDto
+import com.example.urcast.data.remote.dto.DailyForecastResponseDto
+import com.example.urcast.data.remote.dto.HourlyForecastResponseDto
 import com.example.urcast.data.remote.dto.NodeDto
 import com.example.urcast.data.remote.dto.ReadingDto
 import com.example.urcast.data.repository.NodeRepository
@@ -16,6 +18,8 @@ data class NodesUiState(
     val nodes: List<NodeDto> = emptyList(),
     val readings: List<ReadingDto> = emptyList(),
     val conditionsByNode: Map<Int, ConditionsResponseDto> = emptyMap(),
+    val hourlyForecastsByNode: Map<Int, HourlyForecastResponseDto> = emptyMap(),
+    val dailyForecastsByNode: Map<Int, DailyForecastResponseDto> = emptyMap(),
     val isLoading: Boolean = false,
     val errorMessage: String? = null
 )
@@ -71,6 +75,29 @@ class NodeViewModel(
                 )
             } catch (e: Exception) {
                 // Keep showing node data; the conditions endpoint is optional enrichment.
+            }
+        }
+    }
+
+    fun loadForecasts(nodeId: Int, hours: Int = 7, days: Int = 7) {
+        viewModelScope.launch {
+            val hourly = runCatching {
+                repository.getHourlyForecast(nodeId, hours)
+            }.getOrNull()
+
+            val daily = runCatching {
+                repository.getDailyForecast(nodeId, days)
+            }.getOrNull()
+
+            if (hourly != null || daily != null) {
+                _uiState.value = _uiState.value.copy(
+                    hourlyForecastsByNode = hourly?.let {
+                        _uiState.value.hourlyForecastsByNode + (nodeId to it)
+                    } ?: _uiState.value.hourlyForecastsByNode,
+                    dailyForecastsByNode = daily?.let {
+                        _uiState.value.dailyForecastsByNode + (nodeId to it)
+                    } ?: _uiState.value.dailyForecastsByNode
+                )
             }
         }
     }
