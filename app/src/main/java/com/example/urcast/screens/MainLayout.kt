@@ -8,6 +8,7 @@ import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.*
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
@@ -194,17 +195,23 @@ fun MainLayout(
                         }
 
                         selectedNode != null -> {
-                            HomeScreen(
-                                node = selectedNode,
-                                nodes = nodes,
-                                onNodeSelected = {
-                                    selectedNodeName = it.name
-                                },
-                                temperatureUnit = temperatureUnit,
-                                conditions = selectedConditions,
-                                hourlyForecast = selectedHourlyForecast,
-                                dailyForecast = selectedDailyForecast
-                            )
+                            PullToRefreshBox(
+                                isRefreshing = uiState.isRefreshing,
+                                onRefresh = { nodeViewModel.refresh() },
+                                modifier = Modifier.fillMaxSize()
+                            ) {
+                                HomeScreen(
+                                    node = selectedNode,
+                                    nodes = nodes,
+                                    onNodeSelected = {
+                                        selectedNodeName = it.name
+                                    },
+                                    temperatureUnit = temperatureUnit,
+                                    conditions = selectedConditions,
+                                    hourlyForecast = selectedHourlyForecast,
+                                    dailyForecast = selectedDailyForecast
+                                )
+                            }
                         }
 
                         else -> {

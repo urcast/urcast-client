@@ -11,6 +11,7 @@ import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.ExitToApp
 import androidx.compose.material3.*
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -23,6 +24,7 @@ import com.example.urcast.data.remote.dto.NodeDto
 import com.example.urcast.viewmodel.AuthViewModel
 import com.example.urcast.viewmodel.NodeViewModel
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProfileScreen(
     isLoggedIn: Boolean,
@@ -145,12 +147,17 @@ fun ProfileScreen(
 
     } else {
 
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp)
+        PullToRefreshBox(
+            isRefreshing = nodeState.isRefreshing,
+            onRefresh = { nodeViewModel.refresh() },
+            modifier = Modifier.fillMaxSize()
         ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(16.dp)
+            ) {
 
             // Account Header Card
             Card(
@@ -318,6 +325,7 @@ fun ProfileScreen(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text("Register New Weather Node")
+            }
             }
         }
     }
