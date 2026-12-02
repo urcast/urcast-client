@@ -6,6 +6,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.*
 import com.example.urcast.RequestNotificationPermission
 import com.example.urcast.screens.MainLayout
@@ -21,7 +22,9 @@ class MainActivity : ComponentActivity() {
         NotificationHelper.createChannel(this)
 
         setContent {
-            var isDarkTheme by remember { mutableStateOf(false) }
+            // Default to the device's dark-mode setting; the user can override it.
+            val systemDark = isSystemInDarkTheme()
+            var isDarkTheme by remember { mutableStateOf(systemDark) }
             var fontSize by remember { mutableStateOf("Medium") }
             var highContrast by remember { mutableStateOf(false) }
             var temperatureUnit by remember { mutableStateOf("°C") }
