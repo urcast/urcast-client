@@ -2,6 +2,7 @@ package com.example.urcast.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.urcast.data.remote.dto.ConditionsResponseDto
 import com.example.urcast.data.remote.dto.NodeDto
 import com.example.urcast.data.remote.dto.ReadingDto
 import com.example.urcast.data.repository.NodeRepository
@@ -14,6 +15,7 @@ import com.example.urcast.data.remote.dto.UpdateNodeRequest
 data class NodesUiState(
     val nodes: List<NodeDto> = emptyList(),
     val readings: List<ReadingDto> = emptyList(),
+    val conditionsByNode: Map<Int, ConditionsResponseDto> = emptyMap(),
     val isLoading: Boolean = false,
     val errorMessage: String? = null
 )
@@ -43,10 +45,11 @@ class NodeViewModel(
                 val nodes = repository.getNodes()
                 val readings = repository.getReadings()
 
-                _uiState.value = NodesUiState(
+                _uiState.value = _uiState.value.copy(
                     nodes = nodes,
                     readings = readings,
-                    isLoading = false
+                    isLoading = false,
+                    errorMessage = null
                 )
 
             } catch (e: Exception) {
@@ -54,6 +57,20 @@ class NodeViewModel(
                     isLoading = false,
                     errorMessage = e.message ?: "Unable to load weather data"
                 )
+            }
+        }
+    }
+
+    fun loadConditions(nodeId: Int, hours: Int = 24) {
+        viewModelScope.launch {
+            try {
+                val conditions = repository.getConditions(nodeId, hours)
+
+                _uiState.value = _uiState.value.copy(
+                    conditionsByNode = _uiState.value.conditionsByNode + (nodeId to conditions)
+                )
+            } catch (e: Exception) {
+                // Keep showing node data; the conditions endpoint is optional enrichment.
             }
         }
     }

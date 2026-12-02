@@ -24,6 +24,32 @@ fun getWeatherIcon(condition: String): Int {
     }
 }
 
+fun getConditionIcon(condition: String?, isDay: Boolean?): Int {
+    val day = isDay ?: true
+
+    return when (condition?.trim()?.lowercase()) {
+        "sunny" -> if (day) R.drawable.clear_day else R.drawable.clear_night
+        "cloudy" -> if (day) R.drawable.cloudy_1_day else R.drawable.cloudy_1_night
+        "rainy" -> if (day) R.drawable.rainy_3_day else R.drawable.rainy_3_night
+        "snowy" -> R.drawable.frost
+        "foggy" -> R.drawable.fog
+        "stormy" -> if (day) R.drawable.rainy_3_day else R.drawable.rainy_3_night
+        else -> if (day) R.drawable.clear_day else R.drawable.clear_night
+    }
+}
+
+fun conditionLabel(condition: String?): String {
+    return when (condition?.trim()?.lowercase()) {
+        "sunny" -> "Sunny"
+        "cloudy" -> "Cloudy"
+        "rainy" -> "Rainy"
+        "snowy" -> "Snowy"
+        "foggy" -> "Foggy"
+        "stormy" -> "Stormy"
+        else -> "Unknown"
+    }
+}
+
 fun selectWeatherIcon(
     temperature: Double?,
     humidity: Double?,
