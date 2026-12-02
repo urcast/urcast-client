@@ -12,9 +12,13 @@ object TokenManager {
 
     var currentUserId: Int? = null
 
+    /** Email of the signed-in user, kept so the UI can show it across recompositions. */
+    var currentEmail: String? = null
+
     fun clear() {
         accessToken = null
         currentUserId = null
+        currentEmail = null
     }
 
     private fun parseUserIdFromToken(token: String): Int? {

@@ -40,6 +40,7 @@ class AuthViewModel(
                 val response = repository.login(email, password)
 
                 TokenManager.accessToken = response.access_token
+                TokenManager.currentEmail = email
 
                 _uiState.value = AuthUiState(
                     isLoggedIn = true

@@ -19,7 +19,9 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.urcast.components.ErrorBanner
@@ -59,15 +61,10 @@ fun ProfileScreen(
         mutableStateOf<NodeDto?>(null)
     }
 
-    // Stores the email used during login
-    var loginEmail by remember {
-        mutableStateOf("")
-    }
-
     // Handle successful login
     LaunchedEffect(authState.isLoggedIn) {
         if (authState.isLoggedIn) {
-            onLoginSuccess(loginEmail)
+            TokenManager.currentEmail?.let { onLoginSuccess(it) }
         }
     }
 
@@ -85,7 +82,6 @@ fun ProfileScreen(
             isChangingPassword = false
             changePasswordViewModel.resetState()
             authViewModel.resetState()
-            loginEmail = ""
             onLogout()
         }
     }
@@ -129,7 +125,6 @@ fun ProfileScreen(
 
         LoginScreen(
             onLogin = { email, password ->
-                loginEmail = email
                 authViewModel.login(email, password)
             },
             onSignUp = {
@@ -227,12 +222,16 @@ fun ProfileScreen(
             ) {
 
             // Account Header Card
+            val isDark = MaterialTheme.colorScheme.background.red < 0.5f
+            val accountCardColor = if (isDark) Color(0xFF1E2A2C) else Color(0xFFE6F1F0)
+            val accountTextColor = if (isDark) Color(0xFFE3F1F0) else Color(0xFF16272B)
+
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = MaterialTheme.shapes.large,
                 colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                    containerColor = accountCardColor,
+                    contentColor = accountTextColor
                 ),
                 elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
             ) {
@@ -255,19 +254,20 @@ fun ProfileScreen(
                             text = username,
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = accountTextColor,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                         Text(
                             text = "Contributor",
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = accountTextColor.copy(alpha = 0.75f)
                         )
                     }
 
                     IconButton(
                         onClick = {
                             authViewModel.resetState()
-                            loginEmail = ""
                             onLogout()
                         }
                     ) {
