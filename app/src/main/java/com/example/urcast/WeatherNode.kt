@@ -10,5 +10,6 @@ data class WeatherNode(
     val iconFileName: String,
     val latitude: Double,
     val longitude: Double,
+    val locationName: String? = null,
     val hardwareComponents: List<HardwareComponent> = emptyList()
 )

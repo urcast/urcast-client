@@ -1,9 +1,15 @@
 package com.example.urcast.screens
 
 import com.example.urcast.components.ReadingTile
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Cloud
+import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Thermostat
@@ -11,7 +17,7 @@ import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -21,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.urcast.WeatherNode
 import com.example.urcast.components.conditionLabel
+import com.example.urcast.components.formatLastRecorded
 import com.example.urcast.components.getConditionIcon
 import com.example.urcast.components.getWeatherIcon
 import com.example.urcast.data.remote.dto.ConditionsResponseDto
@@ -44,13 +51,22 @@ fun WeatherDashboardScreen(
     val api = latest?.api
     val apiFilled = latest?.api_filled.orEmpty()
 
-    fun resolveMetric(field: String, rawNodeValue: String?, fallback: Double?): DisplayedMetric {
+    // The nearest upcoming hourly forecast, used when the node has no readings.
+    val forecastFallback = hourlyForecast?.items?.firstOrNull()
+
+    fun resolveMetric(
+        field: String,
+        rawNodeValue: String?,
+        forecastValue: String?,
+        fallback: Double?
+    ): DisplayedMetric {
         val nodeValue = rawNodeValue?.toDoubleOrNull()
 
         if (nodeValue != null) {
             return DisplayedMetric(nodeValue, false)
         }
 
+        // Prefer the API value attached to the reading, then the hourly forecast.
         val filledValue = if (apiFilled.contains(field)) {
             when (field) {
                 "temperature" -> api?.temperature
@@ -62,27 +78,40 @@ fun WeatherDashboardScreen(
             null
         }
 
-        return DisplayedMetric(filledValue ?: fallback, filledValue != null)
+        if (filledValue != null) {
+            return DisplayedMetric(filledValue, true)
+        }
+
+        val forecastNumber = forecastValue?.toDoubleOrNull()
+        if (forecastNumber != null) {
+            return DisplayedMetric(forecastNumber, true)
+        }
+
+        return DisplayedMetric(fallback, false)
     }
 
     val temperature = resolveMetric(
         "temperature",
         latest?.node?.temperature,
+        forecastFallback?.temperature,
         node.temperature
     )
     val humidity = resolveMetric(
         "humidity",
         latest?.node?.humidity,
+        forecastFallback?.humidity,
         node.humidity?.toDouble()
     )
     val pressure = resolveMetric(
         "pressure",
         latest?.node?.pressure,
+        forecastFallback?.pressure,
         node.pressure
     )
     val lightLevel = resolveMetric(
         "light_level",
         latest?.node?.light_level,
+        null,
         node.lightLevel
     )
 
@@ -97,14 +126,13 @@ fun WeatherDashboardScreen(
     val temperatureText = displayedTemperature
         ?.let { "%.0f%s".format(it, temperatureUnit) }
         ?: "--"
-    val temperatureSuffix = if (temperature.fromForecast) " (forecast)" else ""
 
     val humidityText = humidity.value
-        ?.let { "${it.toInt()}%${if (humidity.fromForecast) " (forecast)" else ""}" }
+        ?.let { "${it.toInt()}%" }
         ?: "--"
 
     val pressureText = pressure.value
-        ?.let { "${it.toInt()} hPa${if (pressure.fromForecast) " (forecast)" else ""}" }
+        ?.let { "${it.toInt()} hPa" }
         ?: "--"
 
     val lightLevelText = lightLevel.value
@@ -112,19 +140,40 @@ fun WeatherDashboardScreen(
         ?: "--"
 
     val isDay = api?.is_day
+        ?: forecastFallback?.is_day
         ?: lightLevel.value?.let { it >= 100.0 }
         ?: true
 
-    val conditionIcon = if (latest != null) {
-        getConditionIcon(latest.condition, isDay)
+    val displayedCondition = latest?.condition
+        ?: forecastFallback?.condition
+
+    val conditionIcon = if (displayedCondition != null) {
+        getConditionIcon(displayedCondition, isDay)
     } else {
         getWeatherIcon(node.iconFileName)
+    }
+
+    // True when the current reading actually came from the physical node.
+    val hasNodeReading = listOfNotNull(
+        latest?.node?.temperature,
+        latest?.node?.humidity,
+        latest?.node?.pressure,
+        latest?.node?.light_level
+    ).any { it.toDoubleOrNull() != null }
+
+    // The headline data is not from the node when we have no node reading,
+    // or the shown temperature was filled in from the weather API.
+    val showingForecastData = !hasNodeReading || temperature.fromForecast
+
+    // Drives a gentle entrance animation for the lower sections.
+    var sectionsVisible by remember(node.name) { mutableStateOf(false) }
+    LaunchedEffect(node.name) {
+        sectionsVisible = true
     }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(16.dp)
     ) {
         // Main weather card
         Card(
@@ -132,57 +181,148 @@ fun WeatherDashboardScreen(
             shape = MaterialTheme.shapes.extraLarge,
             colors = CardDefaults.cardColors(
                 containerColor = MaterialTheme.colorScheme.primaryContainer
-            )
+            ),
+            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
         ) {
             Column(
-                modifier = Modifier.padding(20.dp)
+                modifier = Modifier.padding(24.dp)
             ) {
-                Text(
-                    text = "YOUR LOCAL WEATHER",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer
-                )
+                val contentColor = MaterialTheme.colorScheme.onPrimaryContainer
 
-                Spacer(modifier = Modifier.height(16.dp))
+                // Location header — makes it obvious where the data comes from.
+                Row(
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Place,
+                        contentDescription = null,
+                        tint = contentColor,
+                        modifier = Modifier.size(20.dp)
+                    )
+
+                    Spacer(modifier = Modifier.width(8.dp))
+
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = node.locationName?.takeIf { it.isNotBlank() }
+                                ?: node.name,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = contentColor
+                        )
+
+                        if (!node.locationName.isNullOrBlank()) {
+                            Text(
+                                text = node.name,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = contentColor.copy(alpha = 0.85f)
+                            )
+                        }
+
+                        if (node.latitude != 0.0 || node.longitude != 0.0) {
+                            Text(
+                                text = "%.4f, %.4f".format(node.latitude, node.longitude),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = contentColor.copy(alpha = 0.7f)
+                            )
+                        }
+                    }
+                }
+
+                if (showingForecastData) {
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    Surface(
+                        shape = MaterialTheme.shapes.small,
+                        color = MaterialTheme.colorScheme.tertiaryContainer
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(
+                                horizontal = 10.dp,
+                                vertical = 6.dp
+                            ),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Cloud,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp),
+                                tint = MaterialTheme.colorScheme.onTertiaryContainer
+                            )
+
+                            Spacer(modifier = Modifier.width(6.dp))
+
+                            Text(
+                                text = if (hasNodeReading) {
+                                    "Partly forecast — some values not from this node"
+                                } else {
+                                    "Forecast data — not from this node"
+                                },
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Medium,
+                                color = MaterialTheme.colorScheme.onTertiaryContainer
+                            )
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(20.dp))
 
                 Row(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Image(
-                        painter = painterResource(id = conditionIcon),
-                        contentDescription = if (latest != null) {
-                            "${conditionLabel(latest.condition)} weather icon"
-                        } else {
-                            "${node.iconFileName} weather icon"
-                        },
-                        modifier = Modifier.size(110.dp)
-                    )
+                    // Icon sits in a tonal container so it stands out against the card.
+                    Surface(
+                        shape = MaterialTheme.shapes.extraLarge,
+                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.55f),
+                        modifier = Modifier.size(128.dp)
+                    ) {
+                        Image(
+                            painter = painterResource(id = conditionIcon),
+                            contentDescription = if (displayedCondition != null) {
+                                "${conditionLabel(displayedCondition)} weather icon"
+                            } else {
+                                "${node.iconFileName} weather icon"
+                            },
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(14.dp)
+                        )
+                    }
 
-                    Spacer(modifier = Modifier.width(16.dp))
+                    Spacer(modifier = Modifier.width(20.dp))
 
                     Column {
-                        if (latest != null) {
+                        val conditionText = displayedCondition?.let { conditionLabel(it) }
+                            ?.takeIf { it.isNotBlank() && it != "Unknown" }
+
+                        if (conditionText != null) {
                             Text(
-                                text = conditionLabel(latest.condition),
+                                text = conditionText,
                                 style = MaterialTheme.typography.titleLarge,
                                 fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                                color = contentColor
                             )
 
-                            Spacer(modifier = Modifier.height(4.dp))
+                            Spacer(modifier = Modifier.height(2.dp))
                         }
 
                         Text(
-                            text = temperatureText + temperatureSuffix,
-                            fontSize = 42.sp,
+                            text = temperatureText,
+                            fontSize = 52.sp,
+                            lineHeight = 56.sp,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                            color = contentColor
                         )
 
                         Text(
-                            text = "Latest temperature",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                            text = if (temperature.fromForecast) {
+                                "Forecast temperature"
+                            } else {
+                                "Current temperature"
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = contentColor.copy(alpha = 0.7f)
                         )
                     }
                 }
@@ -191,33 +331,23 @@ fun WeatherDashboardScreen(
                 val apiCondition = latest?.api_condition
 
                 if (nodeCondition != null && apiCondition != null) {
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(12.dp))
 
                     Text(
                         text = "Sensor: ${conditionLabel(nodeCondition)} · " +
                                 "Forecast: ${conditionLabel(apiCondition)}",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                        color = contentColor.copy(alpha = 0.85f)
                     )
                 }
 
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(16.dp))
 
                 HorizontalDivider(
-                    color = MaterialTheme.colorScheme.onPrimaryContainer
-                        .copy(alpha = 0.2f)
+                    color = contentColor.copy(alpha = 0.2f)
                 )
 
-                Spacer(modifier = Modifier.height(12.dp))
-
-                Text(
-                    text = node.name,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer
-                )
-
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(16.dp))
 
                 Row(
                     verticalAlignment = Alignment.CenterVertically
@@ -226,15 +356,19 @@ fun WeatherDashboardScreen(
                         imageVector = Icons.Filled.Schedule,
                         contentDescription = null,
                         modifier = Modifier.size(16.dp),
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer
+                        tint = contentColor
                     )
 
                     Spacer(modifier = Modifier.width(6.dp))
 
                     Text(
-                        text = "Last recorded: ${node.lastRecorded}",
+                        text = if (hasNodeReading) {
+                            "Updated ${formatLastRecorded(node.lastRecorded)}"
+                        } else {
+                            "No node readings — showing forecast"
+                        },
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                        color = contentColor
                     )
                 }
             }
@@ -298,102 +432,117 @@ fun WeatherDashboardScreen(
 
         Spacer(modifier = Modifier.height(20.dp))
 
-        Text(
-            text = "Current readings",
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold
-        )
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        if (conditions != null && conditions.readings.isEmpty()) {
-            Text(
-                text = "No recent data for this node.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+        AnimatedVisibility(
+            visible = sectionsVisible,
+            enter = fadeIn(tween(400)) + slideInVertically(
+                animationSpec = tween(400),
+                initialOffsetY = { it / 6 }
             )
-
-            Spacer(modifier = Modifier.height(12.dp))
-        }
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            ReadingTile(
-                modifier = Modifier.weight(1f),
-                icon = Icons.Filled.Thermostat,
-                label = "Temperature",
-                value = temperatureText + temperatureSuffix,
-                lightContainerColor = Color(0xFFFFEBEE),
-                darkContainerColor = Color(0xFF2C1E1A),
-                iconTint = Color(0xFFE53935)
-            )
-
-            ReadingTile(
-                modifier = Modifier.weight(1f),
-                icon = Icons.Filled.WaterDrop,
-                label = "Humidity",
-                value = humidityText,
-                lightContainerColor = Color(0xFFE3F2FD),
-                darkContainerColor = Color(0xFF1A2332),
-                iconTint = Color(0xFF1E88E5)
-            )
-        }
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            ReadingTile(
-                modifier = Modifier.weight(1f),
-                icon = Icons.Filled.Speed,
-                label = "Pressure",
-                value = pressureText,
-                lightContainerColor = Color(0xFFF3E5F5),
-                darkContainerColor = Color(0xFF221A30),
-                iconTint = Color(0xFF8E24AA)
-            )
-
-            ReadingTile(
-                modifier = Modifier.weight(1f),
-                icon = Icons.Filled.WbSunny,
-                label = "Light level",
-                value = lightLevelText,
-                lightContainerColor = Color(0xFFFFFDE7),
-                darkContainerColor = Color(0xFF2E2A1A),
-                iconTint = Color(0xFFFBC02D)
-            )
-        }
-
-        if (api != null) {
-            Spacer(modifier = Modifier.height(20.dp))
-
-            Text(
-                text = "Forecast conditions",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
-            )
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceVariant
+            Column {
+                Text(
+                    text = "Current readings",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
                 )
-            ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                if (conditions != null && conditions.readings.isEmpty()) {
+                    Text(
+                        text = "No recent data for this node.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+
+                    Spacer(modifier = Modifier.height(12.dp))
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Text("Cloud cover: ${api.cloud_cover ?: "--"}%")
-                    Text("Precipitation: ${api.precipitation ?: "--"} mm")
-                    Text("Wind speed: ${api.wind_speed ?: "--"} km/h")
-                    api.is_day?.let {
-                        Text(if (it) "Daytime" else "Night-time")
+                    ReadingTile(
+                        modifier = Modifier.weight(1f),
+                        icon = Icons.Filled.Thermostat,
+                        label = "Temperature",
+                        value = temperatureText,
+                        lightContainerColor = Color(0xFFFFEBEE),
+                        darkContainerColor = Color(0xFF2C1E1A),
+                        iconTint = Color(0xFFE53935),
+                        isForecast = temperature.fromForecast
+                    )
+
+                    ReadingTile(
+                        modifier = Modifier.weight(1f),
+                        icon = Icons.Filled.WaterDrop,
+                        label = "Humidity",
+                        value = humidityText,
+                        lightContainerColor = Color(0xFFE3F2FD),
+                        darkContainerColor = Color(0xFF1A2332),
+                        iconTint = Color(0xFF1E88E5),
+                        isForecast = humidity.fromForecast
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    ReadingTile(
+                        modifier = Modifier.weight(1f),
+                        icon = Icons.Filled.Speed,
+                        label = "Pressure",
+                        value = pressureText,
+                        lightContainerColor = Color(0xFFF3E5F5),
+                        darkContainerColor = Color(0xFF221A30),
+                        iconTint = Color(0xFF8E24AA),
+                        isForecast = pressure.fromForecast
+                    )
+
+                    ReadingTile(
+                        modifier = Modifier.weight(1f),
+                        icon = Icons.Filled.WbSunny,
+                        label = "Light level",
+                        value = lightLevelText,
+                        lightContainerColor = Color(0xFFFFFDE7),
+                        darkContainerColor = Color(0xFF2E2A1A),
+                        iconTint = Color(0xFFFBC02D)
+                    )
+                }
+
+                if (api != null) {
+                    Spacer(modifier = Modifier.height(20.dp))
+
+                    Text(
+                        text = "Forecast conditions",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = MaterialTheme.shapes.medium,
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceVariant
+                        ),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Text("Cloud cover: ${api.cloud_cover ?: "--"}%")
+                            Text("Precipitation: ${api.precipitation ?: "--"} mm")
+                            Text("Wind speed: ${api.wind_speed ?: "--"} km/h")
+                            api.is_day?.let {
+                                Text(if (it) "Daytime" else "Night-time")
+                            }
+                        }
                     }
                 }
             }

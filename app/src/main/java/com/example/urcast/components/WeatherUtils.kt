@@ -1,7 +1,16 @@
 
 package com.example.urcast.components
 
+import android.os.Build
+import androidx.annotation.RequiresApi
 import com.example.urcast.R
+import java.time.Duration
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.OffsetDateTime
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 fun getWeatherIcon(condition: String): Int {
     return when (condition.trim().lowercase()) {
@@ -132,5 +141,54 @@ fun selectWeatherIcon(
 
         isDay -> "clear_day"
         else -> "clear_night"
+    }
+}
+
+/**
+ * Turns a raw reading timestamp into a friendly, human-readable string such as
+ * "Just now", "12 min ago", "2 hours ago", "Yesterday, 14:30" or a short date.
+ */
+fun formatLastRecorded(rawTimestamp: String?): String {
+    if (rawTimestamp.isNullOrBlank() || rawTimestamp.equals("No readings yet", true)) {
+        return "No readings yet"
+    }
+
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+        return rawTimestamp
+    }
+
+    val recorded = parseTimestamp(rawTimestamp) ?: return rawTimestamp
+
+    val now = LocalDateTime.now()
+    val minutes = Duration.between(recorded, now).toMinutes()
+
+    return when {
+        minutes < 1 -> "Just now"
+        minutes < 60 -> "$minutes min ago"
+        minutes < 24 * 60 && recorded.toLocalDate() == now.toLocalDate() ->
+            "${minutes / 60} hour${if (minutes / 60 == 1L) "" else "s"} ago"
+        recorded.toLocalDate() == now.toLocalDate().minusDays(1) ->
+            "Yesterday, " + recorded.format(DateTimeFormatter.ofPattern("HH:mm"))
+        else ->
+            recorded.format(DateTimeFormatter.ofPattern("d MMM, HH:mm", Locale.getDefault()))
+    }
+}
+
+@RequiresApi(Build.VERSION_CODES.O)
+private fun parseTimestamp(raw: String): LocalDateTime? {
+    return try {
+        OffsetDateTime.parse(raw)
+            .atZoneSameInstant(ZoneId.systemDefault())
+            .toLocalDateTime()
+    } catch (e: Exception) {
+        try {
+            LocalDateTime.parse(raw)
+        } catch (e2: Exception) {
+            try {
+                LocalDate.parse(raw).atStartOfDay()
+            } catch (e3: Exception) {
+                null
+            }
+        }
     }
 }
