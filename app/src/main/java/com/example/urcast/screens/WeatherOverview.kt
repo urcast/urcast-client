@@ -18,12 +18,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
+import com.example.urcast.data.remote.dto.ConditionReadingDto
+import com.example.urcast.data.remote.dto.DailyForecastResponseDto
+import com.example.urcast.data.remote.dto.HourlyForecastResponseDto
 
 @Composable
 fun WeatherOverview(
     temperatureUnit: String,
+    readings: List<ConditionReadingDto>,
+    hourlyForecast: HourlyForecastResponseDto?,
+    dailyForecast: DailyForecastResponseDto?,
     onPeriodSelected: (Int) -> Unit = {}
-){
+) {
     val pagerState = rememberPagerState(
         initialPage = 2,
         pageCount = { 4 }
@@ -61,10 +67,31 @@ fun WeatherOverview(
                 )
             ) {
                 when (page) {
-                    0 -> WeatherHistory(page = 0)
-                    1 -> WeatherHistory(page = 1)
-                    2 -> WeatherForecast(page = 0, temperatureUnit = temperatureUnit)
-                    3 -> WeatherForecast(page = 1, temperatureUnit = temperatureUnit)
+                    0 -> WeatherHistory(
+                        page = 0,
+                        readings = readings,
+                        temperatureUnit = temperatureUnit
+                    )
+
+                    1 -> WeatherHistory(
+                        page = 1,
+                        readings = readings,
+                        temperatureUnit = temperatureUnit
+                    )
+
+                    2 -> WeatherForecast(
+                        page = 0,
+                        temperatureUnit = temperatureUnit,
+                        hourlyItems = hourlyForecast?.items.orEmpty(),
+                        dailyItems = emptyList()
+                    )
+
+                    3 -> WeatherForecast(
+                        page = 1,
+                        temperatureUnit = temperatureUnit,
+                        hourlyItems = emptyList(),
+                        dailyItems = dailyForecast?.items.orEmpty()
+                    )
                 }
             }
         }
