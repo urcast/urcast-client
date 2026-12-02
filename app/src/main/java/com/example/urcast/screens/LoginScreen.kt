@@ -14,13 +14,15 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.example.urcast.R
+import com.example.urcast.components.ErrorBanner
 
 @Composable
 fun LoginScreen(
     onLogin: (String, String) -> Unit,
     onSignUp: () -> Unit,
     isLoading: Boolean = false,
-    errorMessage: String? = null
+    errorMessage: String? = null,
+    errorDetails: String? = null
 ) {
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
@@ -67,11 +69,10 @@ fun LoginScreen(
         )
 
         errorMessage?.let { error ->
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = error,
-                color = MaterialTheme.colorScheme.error,
-                style = MaterialTheme.typography.bodySmall
+            Spacer(modifier = Modifier.height(12.dp))
+            ErrorBanner(
+                message = error,
+                details = errorDetails
             )
         }
 

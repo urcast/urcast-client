@@ -123,6 +123,8 @@ class NodeViewModel(
         onSuccess: () -> Unit
     ) {
         viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(isLoading = true, error = null)
+
             try {
                 repository.createNode(request)
 
@@ -131,6 +133,7 @@ class NodeViewModel(
 
             } catch (e: Exception) {
                 _uiState.value = _uiState.value.copy(
+                    isLoading = false,
                     error = NetworkErrorMapper.map(e)
                 )
             }
@@ -143,12 +146,15 @@ class NodeViewModel(
         onSuccess: (NodeDto) -> Unit
     ) {
         viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(isLoading = true, error = null)
+
             try {
                 val updatedNode = repository.updateNode(nodeId, request)
                 fetchData()
                 onSuccess(updatedNode)
             } catch (e: Exception) {
                 _uiState.value = _uiState.value.copy(
+                    isLoading = false,
                     error = NetworkErrorMapper.map(e)
                 )
             }
@@ -160,12 +166,15 @@ class NodeViewModel(
         onSuccess: () -> Unit
     ) {
         viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(isLoading = true, error = null)
+
             try {
                 repository.deleteNode(nodeId)
                 fetchData()
                 onSuccess()
             } catch (e: Exception) {
                 _uiState.value = _uiState.value.copy(
+                    isLoading = false,
                     error = NetworkErrorMapper.map(e)
                 )
             }

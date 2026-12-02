@@ -6,6 +6,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.urcast.components.ErrorBanner
 import com.example.urcast.data.remote.dto.CreateNodeRequest
 import com.example.urcast.viewmodel.NodeViewModel
 @Composable
@@ -20,6 +21,40 @@ fun RegisterNodeScreen(
     var longitude by remember { mutableStateOf("") }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     val uiState by nodeViewModel.uiState.collectAsState()
+
+    val isValidInput = nodeName.isNotBlank() &&
+            location.isNotBlank() &&
+            latitude.toDoubleOrNull() != null &&
+            longitude.toDoubleOrNull() != null
+
+    fun submit() {
+        val lat = latitude.toDoubleOrNull()
+        val lon = longitude.toDoubleOrNull()
+
+        when {
+            nodeName.isBlank() || location.isBlank() -> {
+                errorMessage = "Please complete all fields."
+            }
+            lat == null || lon == null ||
+                    lat !in -90.0..90.0 ||
+                    lon !in -180.0..180.0 -> {
+                errorMessage = "Please enter valid coordinates."
+            }
+            else -> {
+                errorMessage = null
+
+                nodeViewModel.registerNode(
+                    CreateNodeRequest(
+                        node_name = nodeName,
+                        latitude = lat,
+                        longitude = lon,
+                        location_name = location
+                    ),
+                    onSuccess = onNodeRegistered
+                )
+            }
+        }
+    }
 
     Column(
         modifier = Modifier
@@ -70,47 +105,36 @@ fun RegisterNodeScreen(
         Spacer(modifier = Modifier.height(24.dp))
 
         Button(
-            onClick = {
-                val lat = latitude.toDoubleOrNull()
-                val lon = longitude.toDoubleOrNull()
-
-
-                if (nodeName.isBlank() || location.isBlank()) {
-                    errorMessage = "Please complete all fields."
-                } else if (
-                    lat == null || lon == null ||
-                    lat !in -90.0..90.0 ||
-                    lon !in -180.0..180.0
-                ) {
-                    errorMessage = "Please enter valid coordinates."
-                } else {
-                    errorMessage = null
-
-                    nodeViewModel.registerNode(
-                        CreateNodeRequest(
-                            node_name = nodeName,
-                            latitude = lat,
-                            longitude = lon,
-                            location_name = location
-                        ),
-                        onSuccess = onNodeRegistered
-                    )
-                }
-            },
-            modifier = Modifier.fillMaxWidth()
+            onClick = { submit() },
+            modifier = Modifier.fillMaxWidth(),
+            enabled = !uiState.isLoading
         ) {
-            Text("Submit Registration")
+            if (uiState.isLoading) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(20.dp),
+                    strokeWidth = 2.dp
+                )
+            } else {
+                Text("Submit Registration")
+            }
         }
+
         errorMessage?.let {
-            Text(
-                text = it,
-                color = MaterialTheme.colorScheme.error
-            )
+            Spacer(modifier = Modifier.height(8.dp))
+            ErrorBanner(message = it)
         }
+
         uiState.errorMessage?.let {
-            Text(
-                text = it,
-                color = MaterialTheme.colorScheme.error
+            Spacer(modifier = Modifier.height(8.dp))
+            ErrorBanner(
+                message = it,
+                details = uiState.errorDetails,
+                onRetry = if (isValidInput) {
+                    { submit() }
+                } else {
+                    null
+                },
+                retryLabel = "Try again"
             )
         }
 

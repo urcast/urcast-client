@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.urcast.components.ErrorBanner
 import com.example.urcast.data.remote.TokenManager
 import com.example.urcast.data.remote.dto.NodeDto
 import com.example.urcast.viewmodel.AuthViewModel
@@ -78,7 +79,8 @@ fun ProfileScreen(
                 authViewModel.resetState()
             },
             isLoading = authState.isLoading,
-            errorMessage = authState.errorMessage
+            errorMessage = authState.errorMessage,
+            errorDetails = authState.errorDetails
         )
 
     } else if (!isLoggedIn) {
@@ -93,7 +95,8 @@ fun ProfileScreen(
                 isRegisteringContributor = true
             },
             isLoading = authState.isLoading,
-            errorMessage = authState.errorMessage
+            errorMessage = authState.errorMessage,
+            errorDetails = authState.errorDetails
         )
 
     } else if (isRegisteringNode) {
@@ -230,18 +233,15 @@ fun ProfileScreen(
 
                 nodeState.errorMessage != null -> {
 
-                    Text(
-                        text = nodeState.errorMessage!!,
-                        color = MaterialTheme.colorScheme.error
-                    )
-
-                    Button(
-                        onClick = {
-                            nodeViewModel.fetchData()
+                    ErrorBanner(
+                        message = nodeState.errorMessage!!,
+                        details = nodeState.errorDetails,
+                        onRetry = if (nodeState.canRetry) {
+                            { nodeViewModel.fetchData() }
+                        } else {
+                            null
                         }
-                    ) {
-                        Text("Retry")
-                    }
+                    )
                 }
 
                 myNodes.isEmpty() -> {

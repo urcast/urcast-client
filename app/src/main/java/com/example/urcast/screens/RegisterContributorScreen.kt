@@ -6,13 +6,15 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import com.example.urcast.components.ErrorBanner
 
 @Composable
 fun RegisterContributorScreen(
     onRegister: (String, String, String) -> Unit,
     onBackToLogin: () -> Unit,
     isLoading: Boolean = false,
-    errorMessage: String? = null
+    errorMessage: String? = null,
+    errorDetails: String? = null
 ) {
     var username by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
@@ -81,9 +83,9 @@ fun RegisterContributorScreen(
 
         displayedError?.let {
             Spacer(Modifier.height(8.dp))
-            Text(
-                text = it,
-                color = MaterialTheme.colorScheme.error
+            ErrorBanner(
+                message = it,
+                details = if (validationError == null) errorDetails else null
             )
         }
 

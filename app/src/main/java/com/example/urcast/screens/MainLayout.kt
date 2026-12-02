@@ -17,6 +17,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.urcast.R
 import com.example.urcast.WeatherNode
 import com.example.urcast.viewmodel.NodeViewModel
+import com.example.urcast.components.ErrorBanner
 import com.example.urcast.components.selectWeatherIcon
 
 
@@ -181,7 +182,16 @@ fun MainLayout(
                         }
 
                         uiState.errorMessage != null -> {
-                            Text("Error: ${uiState.errorMessage}")
+                            ErrorBanner(
+                                message = uiState.errorMessage!!,
+                                details = uiState.errorDetails,
+                                onRetry = if (uiState.canRetry) {
+                                    { nodeViewModel.fetchData() }
+                                } else {
+                                    null
+                                },
+                                modifier = Modifier.padding(16.dp)
+                            )
                         }
 
                         selectedNode != null -> {

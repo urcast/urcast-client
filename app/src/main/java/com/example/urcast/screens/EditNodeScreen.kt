@@ -6,6 +6,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.urcast.components.ErrorBanner
 import com.example.urcast.data.remote.dto.NodeDto
 import com.example.urcast.data.remote.dto.UpdateNodeRequest
 import com.example.urcast.viewmodel.NodeViewModel
@@ -24,6 +25,39 @@ fun EditNodeScreen(
     var status by remember(node) { mutableStateOf(node.status) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     val uiState by nodeViewModel.uiState.collectAsState()
+
+    fun save() {
+        val lat = latitude.toDoubleOrNull()
+        val lon = longitude.toDoubleOrNull()
+
+        when {
+            nodeName.isBlank() || location.isBlank() -> {
+                errorMessage = "Please complete all fields."
+            }
+            lat == null || lon == null ||
+                    lat !in -90.0..90.0 ||
+                    lon !in -180.0..180.0 -> {
+                errorMessage = "Please enter valid coordinates."
+            }
+            else -> {
+                errorMessage = null
+
+                nodeViewModel.updateNode(
+                    nodeId = node.node_id,
+                    request = UpdateNodeRequest(
+                        node_name = nodeName,
+                        latitude = lat,
+                        longitude = lon,
+                        location_name = location,
+                        status = status.ifBlank { "Active" }
+                    ),
+                    onSuccess = { updated ->
+                        onNodeUpdated(updated)
+                    }
+                )
+            }
+        }
+    }
 
     Column(
         modifier = Modifier
@@ -104,54 +138,35 @@ fun EditNodeScreen(
         Spacer(modifier = Modifier.height(24.dp))
 
         Button(
-            onClick = {
-                val lat = latitude.toDoubleOrNull()
-                val lon = longitude.toDoubleOrNull()
-
-                if (nodeName.isBlank() || location.isBlank()) {
-                    errorMessage = "Please complete all fields."
-                } else if (
-                    lat == null || lon == null ||
-                    lat !in -90.0..90.0 ||
-                    lon !in -180.0..180.0
-                ) {
-                    errorMessage = "Please enter valid coordinates."
-                } else {
-                    errorMessage = null
-
-                    nodeViewModel.updateNode(
-                        nodeId = node.node_id,
-                        request = UpdateNodeRequest(
-                            node_name = nodeName,
-                            latitude = lat,
-                            longitude = lon,
-                            location_name = location,
-                            status = status.ifBlank { "Active" }
-                        ),
-                        onSuccess = { updated ->
-                            onNodeUpdated(updated)
-                        }
-                    )
-                }
-            },
-            modifier = Modifier.fillMaxWidth()
+            onClick = { save() },
+            modifier = Modifier.fillMaxWidth(),
+            enabled = !uiState.isLoading
         ) {
-            Text("Save Changes")
+            if (uiState.isLoading) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(20.dp),
+                    strokeWidth = 2.dp
+                )
+            } else {
+                Text("Save Changes")
+            }
         }
 
         errorMessage?.let {
             Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = it,
-                color = MaterialTheme.colorScheme.error
-            )
+            ErrorBanner(message = it)
         }
 
         uiState.errorMessage?.let {
             Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = it,
-                color = MaterialTheme.colorScheme.error
+            ErrorBanner(
+                message = it,
+                details = uiState.errorDetails,
+                onRetry = if (uiState.canRetry) {
+                    { save() }
+                } else {
+                    null
+                }
             )
         }
 
