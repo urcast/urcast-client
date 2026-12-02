@@ -11,9 +11,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
-import com.example.urcast.components.getWeatherIcon
-import com.example.urcast.components.selectWeatherIcon
-import com.example.urcast.data.remote.dto.ReadingDto
+import com.example.urcast.components.getConditionIcon
+import com.example.urcast.data.remote.dto.ConditionReadingDto
 import java.time.LocalDate
 import java.time.OffsetDateTime
 import java.time.LocalDateTime
@@ -26,31 +25,30 @@ import java.util.Locale
 @Composable
 fun WeatherHistory(
     page: Int,
-    readings: List<ReadingDto>,
-    nodeId: Int?,
+    readings: List<ConditionReadingDto>,
     temperatureUnit: String
 ) {
     val isDaily = page == 0
 
     val now = LocalDateTime.now()
 
-    val filteredReadings = readings
-        .filter { it.node_id == nodeId }
-        .mapNotNull { reading ->
-            try {
-                val timestamp = try {
-                    OffsetDateTime.parse(reading.recorded_at)
-                        .atZoneSameInstant(ZoneId.systemDefault())
-                        .toLocalDateTime()
-                } catch (e: Exception) {
-                    LocalDateTime.parse(reading.recorded_at)
-                }
+    val filteredReadings = readings.mapNotNull { reading ->
+        try {
+            val recordedAt = reading.recorded_at ?: return@mapNotNull null
 
-                reading to timestamp
+            val timestamp = try {
+                OffsetDateTime.parse(recordedAt)
+                    .atZoneSameInstant(ZoneId.systemDefault())
+                    .toLocalDateTime()
             } catch (e: Exception) {
-                null
+                LocalDateTime.parse(recordedAt)
             }
+
+            reading to timestamp
+        } catch (e: Exception) {
+            null
         }
+    }
 
     val periods = if (isDaily) {
         (6 downTo 0).map {
@@ -125,41 +123,32 @@ fun WeatherHistory(
                     Spacer(modifier = Modifier.height(8.dp))
 
                     if (latestReading != null) {
-                        val (reading, timestamp) = latestReading
+                        val reading = latestReading.first
 
-                        val previousReading = filteredReadings
-                            .filter { it.second < timestamp }
-                            .maxByOrNull { it.second }
-                            ?.first
-
-                        val icon = selectWeatherIcon(
-                            temperature = reading.temperature,
-                            humidity = reading.humidity,
-                            pressure = reading.pressure,
-                            previousPressure = previousReading?.pressure,
-                            lightLevel = reading.light_level,
-                            previousLightLevel = previousReading?.light_level
+                        val icon = getConditionIcon(
+                            condition = reading.condition,
+                            isDay = reading.api?.is_day
                         )
 
                         Image(
-                            painter = painterResource(
-                                id = getWeatherIcon(icon)
-                            ),
+                            painter = painterResource(id = icon),
                             contentDescription = "Weather condition",
                             modifier = Modifier.size(32.dp)
                         )
 
                         Spacer(modifier = Modifier.height(6.dp))
 
-                        val temperature = reading.temperature?.let {
-                            val converted = if (temperatureUnit == "°F") {
-                                (it * 9 / 5) + 32
-                            } else {
-                                it
-                            }
+                        val temperature = reading.node?.temperature
+                            ?.toDoubleOrNull()
+                            ?.let {
+                                val converted = if (temperatureUnit == "°F") {
+                                    (it * 9 / 5) + 32
+                                } else {
+                                    it
+                                }
 
-                            "%.0f°".format(converted)
-                        } ?: "--"
+                                "%.0f°".format(converted)
+                            } ?: "--"
 
                         Text(
                             text = temperature,
@@ -167,9 +156,10 @@ fun WeatherHistory(
                         )
 
                         Text(
-                            text = reading.humidity?.let {
-                                "${it.toInt()}%"
-                            } ?: "--",
+                            text = reading.node?.humidity
+                                ?.toDoubleOrNull()
+                                ?.let { "${it.toInt()}%" }
+                                ?: "--",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )

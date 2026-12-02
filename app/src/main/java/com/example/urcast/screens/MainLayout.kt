@@ -85,6 +85,15 @@ fun MainLayout(
 
     val selectedApiNode = uiState.nodes.firstOrNull {
         it.node_name == selectedNode?.name }
+
+    val selectedConditions = selectedApiNode?.let {
+        uiState.conditionsByNode[it.node_id]
+    }
+
+    LaunchedEffect(selectedApiNode?.node_id) {
+        selectedApiNode?.node_id?.let { nodeViewModel.loadConditions(it) }
+    }
+
     var isLoggedIn by remember { mutableStateOf(false) }
     var activeUser by remember { mutableStateOf("Guest User") }
 
@@ -174,8 +183,7 @@ fun MainLayout(
                                     selectedNodeName = it.name
                                 },
                                 temperatureUnit = temperatureUnit,
-                                readings = uiState.readings,
-                                nodeId = selectedApiNode?.node_id
+                                conditions = selectedConditions
                             )
                         }
 

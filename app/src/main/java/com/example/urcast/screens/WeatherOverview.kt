@@ -18,13 +18,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
-import com.example.urcast.data.remote.dto.ReadingDto
+import com.example.urcast.data.remote.dto.ConditionReadingDto
 
 @Composable
 fun WeatherOverview(
     temperatureUnit: String,
-    readings: List<ReadingDto>,
-    nodeId: Int?,
+    readings: List<ConditionReadingDto>,
     onPeriodSelected: (Int) -> Unit = {}
 ) {
     val pagerState = rememberPagerState(
@@ -67,14 +66,12 @@ fun WeatherOverview(
                     0 -> WeatherHistory(
                         page = 0,
                         readings = readings,
-                        nodeId = nodeId,
                         temperatureUnit = temperatureUnit
                     )
 
                     1 -> WeatherHistory(
                         page = 1,
                         readings = readings,
-                        nodeId = nodeId,
                         temperatureUnit = temperatureUnit
                     )
 
