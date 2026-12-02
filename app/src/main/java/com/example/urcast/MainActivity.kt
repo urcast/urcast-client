@@ -3,6 +3,7 @@ package com.example.urcast
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.*
@@ -24,6 +25,29 @@ class MainActivity : ComponentActivity() {
             var fontSize by remember { mutableStateOf("Medium") }
             var highContrast by remember { mutableStateOf(false) }
             var temperatureUnit by remember { mutableStateOf("°C") }
+
+            // Keep the system bar icons legible against the app's chosen theme.
+            val isDark = isDarkTheme
+            SideEffect {
+                enableEdgeToEdge(
+                    statusBarStyle = if (isDark) {
+                        SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+                    } else {
+                        SystemBarStyle.light(
+                            android.graphics.Color.TRANSPARENT,
+                            android.graphics.Color.TRANSPARENT
+                        )
+                    },
+                    navigationBarStyle = if (isDark) {
+                        SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+                    } else {
+                        SystemBarStyle.light(
+                            android.graphics.Color.TRANSPARENT,
+                            android.graphics.Color.TRANSPARENT
+                        )
+                    }
+                )
+            }
 
             UrcastTheme(
                 darkTheme = isDarkTheme,
