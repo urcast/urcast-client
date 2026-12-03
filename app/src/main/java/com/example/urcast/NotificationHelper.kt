@@ -7,6 +7,7 @@ import android.app.NotificationManager
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
+import android.widget.Toast
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -33,7 +34,9 @@ object NotificationHelper {
         }
     }
 
-    fun showTestNotification(context: Context) {
+    fun showTestNotifications(context: Context) {
+
+        // Check notification permission
         if (
             Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(
@@ -44,22 +47,68 @@ object NotificationHelper {
             return
         }
 
+        val preferences = NotificationPreferences(context)
+        val messages = mutableListOf<String>()
+
+        // Weather notifications
+        if (preferences.isEnabled("rain_alerts", true)) {
+            messages.add("Rain expected in 30 minutes. Consider bringing an umbrella.")
+        }
+
+        if (preferences.isEnabled("weather_warnings", true)) {
+            messages.add("A severe weather warning has been issued.")
+        }
+
+        if (preferences.isEnabled("temperature_alerts", false)) {
+            messages.add("Unusual temperature detected in your area.")
+        }
+
+        // Contributor notifications
+        if (preferences.isEnabled("node_offline", true)) {
+            messages.add("Your weather station has gone offline.")
+        }
+
+        if (preferences.isEnabled("sensor_problems", true)) {
+            messages.add("A sensor is not responding. Please check the hardware.")
+        }
+
+        // No enabled notifications
+        if (messages.isEmpty()) {
+            Toast.makeText(
+                context,
+                "Please enable at least one notification.",
+                Toast.LENGTH_SHORT
+            ).show()
+            return
+        }
+
         createChannel(context)
+
+        // Combine all enabled alerts into one notification
+        val inboxStyle = NotificationCompat.InboxStyle()
+            .setBigContentTitle("UrCast notifications")
+
+        messages.forEach { message ->
+            inboxStyle.addLine(message)
+        }
+
+        inboxStyle.setSummaryText("${messages.size} alerts")
 
         val notification = NotificationCompat.Builder(
             context,
             CHANNEL_ID
         )
             .setSmallIcon(android.R.drawable.ic_dialog_info)
-            .setContentTitle("urcast notification test")
-            .setContentText("Your notifications are working!")
+            .setContentTitle("UrCast notifications")
+            .setContentText("${messages.size} new alerts")
+            .setStyle(inboxStyle)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setAutoCancel(true)
             .build()
 
         NotificationManagerCompat
             .from(context)
-            .notify(1001, notification)
+            .notify(2000, notification)
     }
     fun isNotificationEnabled(
         context: Context,

@@ -37,7 +37,7 @@ fun SettingsScreen(
             ActivityResultContracts.RequestPermission()
         ) { isGranted ->
             if (isGranted) {
-                NotificationHelper.showTestNotification(context)
+                NotificationHelper.showTestNotifications(context)
             }
         }
     Column(
@@ -152,7 +152,7 @@ fun SettingsScreen(
                         Manifest.permission.POST_NOTIFICATIONS
                     )
                 } else {
-                    NotificationHelper.showTestNotification(context)
+                    NotificationHelper.showTestNotifications(context)
                 }
             },
             modifier = Modifier.fillMaxWidth(),
