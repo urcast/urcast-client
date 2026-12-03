@@ -1,5 +1,14 @@
 package com.example.urcast.screens
 
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
+import com.google.android.gms.location.LocationServices
+import com.google.android.gms.location.Priority
+import com.google.android.gms.tasks.CancellationTokenSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -23,6 +32,85 @@ fun RegisterNodeScreen(
     var longitude by remember { mutableStateOf("") }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     val uiState by nodeViewModel.uiState.collectAsState()
+
+    val context = LocalContext.current
+    val fusedLocationClient = remember {
+        LocationServices.getFusedLocationProviderClient(context)
+    }
+    var isFetchingLocation by remember { mutableStateOf(false) }
+    var locationError by remember { mutableStateOf<String?>(null) }
+
+    fun fetchDeviceLocation() {
+        val hasPermission = ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.ACCESS_FINE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED ||
+                ContextCompat.checkSelfPermission(
+                    context,
+                    Manifest.permission.ACCESS_COARSE_LOCATION
+                ) == PackageManager.PERMISSION_GRANTED
+
+        if (!hasPermission) {
+            locationError = "Location permission is required."
+            return
+        }
+
+        isFetchingLocation = true
+        locationError = null
+
+        fusedLocationClient.getCurrentLocation(
+            Priority.PRIORITY_HIGH_ACCURACY,
+            CancellationTokenSource().token
+        ).addOnSuccessListener { deviceLocation ->
+            isFetchingLocation = false
+
+            if (deviceLocation != null) {
+                latitude = deviceLocation.latitude.toString()
+                longitude = deviceLocation.longitude.toString()
+            } else {
+                locationError = "Unable to retrieve device location."
+            }
+        }.addOnFailureListener {
+            isFetchingLocation = false
+            locationError = "Failed to retrieve device location."
+        }
+    }
+
+    val locationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestMultiplePermissions()
+    ) { permissions ->
+
+        val granted = permissions[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
+                permissions[Manifest.permission.ACCESS_COARSE_LOCATION] == true
+
+        if (granted) {
+            fetchDeviceLocation()
+        } else {
+            locationError = "Location permission denied. Enter coordinates manually."
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        val hasPermission = ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.ACCESS_FINE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED ||
+                ContextCompat.checkSelfPermission(
+                    context,
+                    Manifest.permission.ACCESS_COARSE_LOCATION
+                ) == PackageManager.PERMISSION_GRANTED
+
+        if (hasPermission) {
+            fetchDeviceLocation()
+        } else {
+            locationPermissionLauncher.launch(
+                arrayOf(
+                    Manifest.permission.ACCESS_FINE_LOCATION,
+                    Manifest.permission.ACCESS_COARSE_LOCATION
+                )
+            )
+        }
+    }
 
     val isValidInput = nodeName.isNotBlank() &&
             location.isNotBlank() &&
@@ -94,10 +182,26 @@ fun RegisterNodeScreen(
         )
         Spacer(modifier = Modifier.height(12.dp))
 
+        if (isFetchingLocation) {
+            Text(
+                text = "Retrieving device location...",
+                color = MaterialTheme.colorScheme.primary
+            )
+        }
+
+        locationError?.let { error ->
+            Text(
+                text = error,
+                color = MaterialTheme.colorScheme.error
+            )
+        }
+
         OutlinedTextField(
             value = latitude,
             onValueChange = { latitude = it },
             label = { Text("Latitude") },
+            placeholder = { Text("e.g. 54.0037") },
+            supportingText = { Text("Required: -90 to 90") },
             modifier = Modifier.fillMaxWidth()
         )
 
@@ -107,6 +211,8 @@ fun RegisterNodeScreen(
             value = longitude,
             onValueChange = { longitude = it },
             label = { Text("Longitude") },
+            placeholder = { Text("e.g. -6.4035") },
+            supportingText = { Text("Required: -180 to 180") },
             modifier = Modifier.fillMaxWidth()
         )
 
