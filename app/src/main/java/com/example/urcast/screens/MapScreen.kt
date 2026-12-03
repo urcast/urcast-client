@@ -14,6 +14,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.example.urcast.data.remote.dto.NodeDto
@@ -199,12 +200,12 @@ fun MapScreen(
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
                     .padding(16.dp),
+                shape = MaterialTheme.shapes.large,
                 colors = CardDefaults.cardColors(
-                    containerColor = Color.White,
-                    contentColor = Color.DarkGray
+                    containerColor = MaterialTheme.colorScheme.surface
                 ),
                 elevation = CardDefaults.cardElevation(
-                    defaultElevation = 8.dp
+                    defaultElevation = 6.dp
                 )
             ) {
                 Column(
@@ -218,17 +219,31 @@ fun MapScreen(
                         Text(
                             text = node.node_name,
                             style = MaterialTheme.typography.titleMedium,
-                            color = Color.DarkGray
+                            fontWeight = FontWeight.Bold
                         )
 
-                        Text(
-                            text = if (isOnline) "+ Online" else "- Offline",
+                        Surface(
+                            shape = MaterialTheme.shapes.small,
                             color = if (isOnline) {
-                                Color(0xFF2E7D32)
+                                Color(0xFF2E7D32).copy(alpha = 0.15f)
                             } else {
-                                Color(0xFFC62828)
+                                MaterialTheme.colorScheme.errorContainer
                             }
-                        )
+                        ) {
+                            Text(
+                                text = if (isOnline) "Online" else "Offline",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = if (isOnline) {
+                                    Color(0xFF2E7D32)
+                                } else {
+                                    MaterialTheme.colorScheme.onErrorContainer
+                                },
+                                modifier = Modifier.padding(
+                                    horizontal = 10.dp,
+                                    vertical = 4.dp
+                                )
+                            )
+                        }
                     }
 
                     Text(
@@ -238,7 +253,7 @@ fun MapScreen(
                             "No readings available"
                         },
                         style = MaterialTheme.typography.bodySmall,
-                        color = Color.Gray
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
 
                     Spacer(modifier = Modifier.height(12.dp))

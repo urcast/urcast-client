@@ -1,10 +1,12 @@
 package com.example.urcast.screens
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -43,95 +45,98 @@ fun SettingsScreen(
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(16.dp)
+            .animateContentSize()
     ) {
         Text(
             text = "Settings",
-            style = MaterialTheme.typography.headlineMedium
+            style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.Bold
         )
 
         Spacer(modifier = Modifier.height(16.dp))
 
+        SettingsCard {
+            SettingRow(
+                title = "Dark Mode",
+                description = "Use a dark theme throughout the app"
+            ) {
+                Switch(
+                    checked = isDarkTheme,
+                    onCheckedChange = onThemeChange
+                )
+            }
 
-        // Dark mode
-        SettingRow(
-            title = "Dark Mode",
-            description = "Use a dark theme throughout the app"
-        ) {
-            Switch(
-                checked = isDarkTheme,
-                onCheckedChange = onThemeChange
-            )
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+            SettingRow(
+                title = "High Contrast",
+                description = "Improve text and interface visibility"
+            ) {
+                Switch(
+                    checked = highContrast,
+                    onCheckedChange = onHighContrastChange
+                )
+            }
         }
 
-        HorizontalDivider()
+        Spacer(modifier = Modifier.height(16.dp))
 
-        // Font size
-        Text(
-            text = "Font Size",
-            style = MaterialTheme.typography.titleMedium
-        )
+        SettingsCard {
+            Text(
+                text = "Font Size",
+                style = MaterialTheme.typography.titleMedium
+            )
 
-        SingleChoiceSegmentedButtonRow(
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            listOf("Small", "Medium", "Large").forEachIndexed { index, size ->
-                SegmentedButton(
-                    selected = fontSize == size,
-                    onClick = { onFontSizeChange(size) },
-                    shape = SegmentedButtonDefaults.itemShape(
-                        index = index,
-                        count = 3
-                    )
-                ) {
-                    Text(size)
+            Spacer(modifier = Modifier.height(8.dp))
+
+            SingleChoiceSegmentedButtonRow(
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                listOf("Small", "Medium", "Large").forEachIndexed { index, size ->
+                    SegmentedButton(
+                        selected = fontSize == size,
+                        onClick = { onFontSizeChange(size) },
+                        shape = SegmentedButtonDefaults.itemShape(
+                            index = index,
+                            count = 3
+                        )
+                    ) {
+                        Text(size)
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(20.dp))
+
+            Text(
+                text = "Temperature Unit",
+                style = MaterialTheme.typography.titleMedium
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            SingleChoiceSegmentedButtonRow(
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                listOf("°C", "°F").forEachIndexed { index, unit ->
+                    SegmentedButton(
+                        selected = temperatureUnit == unit,
+                        onClick = { onTemperatureUnitChange(unit) },
+                        shape = SegmentedButtonDefaults.itemShape(
+                            index = index,
+                            count = 2
+                        )
+                    ) {
+                        Text(unit)
+                    }
                 }
             }
         }
 
-        Spacer(modifier = Modifier.height(8.dp))
-        HorizontalDivider()
-
-        // High contrast
-        SettingRow(
-            title = "High Contrast",
-            description = "Improve text and interface visibility"
-        ) {
-            Switch(
-                checked = highContrast,
-                onCheckedChange = onHighContrastChange
-            )
-        }
-
-        Spacer(modifier = Modifier.height(8.dp))
-        HorizontalDivider()
-
-        // Temperature unit
-        Text(
-            text = "Temperature Unit",
-            style = MaterialTheme.typography.titleMedium
-        )
-
-        SingleChoiceSegmentedButtonRow(
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            listOf("°C", "°F").forEachIndexed { index, unit ->
-                SegmentedButton(
-                    selected = temperatureUnit == unit,
-                    onClick = { onTemperatureUnitChange(unit) },
-                    shape = SegmentedButtonDefaults.itemShape(
-                        index = index,
-                        count = 2
-                    )
-                ) {
-                    Text(unit)
-                }
-            }
-        }
-        HorizontalDivider()
-
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(16.dp))
 
         NotificationSettings()
+
         Spacer(modifier = Modifier.height(16.dp))
 
         Button(
@@ -150,12 +155,31 @@ fun SettingsScreen(
                     NotificationHelper.showTestNotification(context)
                 }
             },
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth(),
+            shape = MaterialTheme.shapes.medium
         ) {
             Text("Test notification")
         }
     }
 }
+
+@Composable
+private fun SettingsCard(content: @Composable ColumnScope.() -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            content = content
+        )
+    }
+}
+
 @Composable
 private fun SettingRow(
     title: String,

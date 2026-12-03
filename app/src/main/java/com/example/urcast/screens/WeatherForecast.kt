@@ -2,20 +2,8 @@ package com.example.urcast.screens
 
 import android.os.Build
 import androidx.annotation.RequiresApi
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
-import com.example.urcast.components.conditionLabel
-import com.example.urcast.components.getConditionIcon
 import com.example.urcast.data.remote.dto.DailyForecastItemDto
 import com.example.urcast.data.remote.dto.HourlyForecastItemDto
 import java.time.LocalDate
@@ -27,163 +15,45 @@ import java.util.Locale
 
 @RequiresApi(Build.VERSION_CODES.O)
 @Composable
-fun WeatherForecast(
-    page: Int,
-    temperatureUnit: String,
-    hourlyItems: List<HourlyForecastItemDto>,
-    dailyItems: List<DailyForecastItemDto>
+fun HourlyForecastRow(
+    items: List<HourlyForecastItemDto>,
+    temperatureUnit: String
 ) {
-    val isHourly = page == 0
-
-    val title = if (isHourly) "7-Hour Forecast" else "7-Day Forecast"
-    val subtitle = if (isHourly) {
-        "Conditions for the next few hours"
-    } else {
-        "Conditions for the coming days"
-    }
-
-    val hasItems = if (isHourly) hourlyItems.isNotEmpty() else dailyItems.isNotEmpty()
-
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(14.dp)
+    ScrollableRow(
+        empty = items.isEmpty(),
+        emptyLabel = "Hourly forecast unavailable"
     ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleMedium
-        )
-
-        Text(
-            text = subtitle,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = 2.dp)
-        )
-
-        Spacer(modifier = Modifier.height(10.dp))
-
-        if (!hasItems) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = "Forecast unavailable",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center
-                )
-            }
-        } else {
-            LazyRow(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                if (isHourly) {
-                    items(hourlyItems) { item ->
-                        HourlyForecastItem(item, temperatureUnit)
-                    }
-                } else {
-                    items(dailyItems) { item ->
-                        DailyForecastItem(item, temperatureUnit)
-                    }
-                }
-            }
+        items(items, key = { it.time ?: it.hashCode() }) { item ->
+            ForecastCell(
+                headline = formatHourlyTime(item.time),
+                condition = item.condition,
+                isDay = item.is_day,
+                primaryValue = formatTemperature(item.temperature, temperatureUnit),
+                secondaryValue = item.humidity?.toDoubleOrNull()?.let { "${it.toInt()}%" }
+            )
         }
     }
 }
 
 @RequiresApi(Build.VERSION_CODES.O)
 @Composable
-private fun HourlyForecastItem(
-    item: HourlyForecastItemDto,
+fun DailyForecastRow(
+    items: List<DailyForecastItemDto>,
     temperatureUnit: String
 ) {
-    Column(
-        modifier = Modifier.width(68.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
+    ScrollableRow(
+        empty = items.isEmpty(),
+        emptyLabel = "Daily forecast unavailable"
     ) {
-        Text(
-            text = formatHourlyTime(item.time),
-            style = MaterialTheme.typography.labelSmall,
-            maxLines = 1
-        )
-
-        Spacer(modifier = Modifier.height(6.dp))
-
-        Image(
-            painter = painterResource(
-                id = getConditionIcon(item.condition, item.is_day)
-            ),
-            contentDescription = "${conditionLabel(item.condition)} weather icon",
-            modifier = Modifier.size(32.dp)
-        )
-
-        Spacer(modifier = Modifier.height(4.dp))
-
-        Text(
-            text = formatTemperature(item.temperature, temperatureUnit),
-            style = MaterialTheme.typography.bodyMedium
-        )
-
-        Text(
-            text = conditionLabel(item.condition),
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1
-        )
-    }
-}
-
-@RequiresApi(Build.VERSION_CODES.O)
-@Composable
-private fun DailyForecastItem(
-    item: DailyForecastItemDto,
-    temperatureUnit: String
-) {
-    Column(
-        modifier = Modifier.width(72.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Text(
-            text = formatDailyDate(item.date),
-            style = MaterialTheme.typography.labelSmall,
-            maxLines = 1
-        )
-
-        Spacer(modifier = Modifier.height(6.dp))
-
-        Image(
-            painter = painterResource(
-                id = getConditionIcon(item.condition, isDay = true)
-            ),
-            contentDescription = "${conditionLabel(item.condition)} weather icon",
-            modifier = Modifier.size(32.dp)
-        )
-
-        Spacer(modifier = Modifier.height(4.dp))
-
-        Text(
-            text = formatTemperature(item.temperature_max, temperatureUnit),
-            style = MaterialTheme.typography.bodyMedium
-        )
-
-        Text(
-            text = "min ${formatTemperature(item.temperature_min, temperatureUnit)}",
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1
-        )
-
-        Text(
-            text = conditionLabel(item.condition),
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1
-        )
+        items(items, key = { it.date ?: it.hashCode() }) { item ->
+            ForecastCell(
+                headline = formatDailyDate(item.date),
+                condition = item.condition,
+                isDay = true,
+                primaryValue = formatTemperature(item.temperature_max, temperatureUnit),
+                secondaryValue = "min " + formatTemperature(item.temperature_min, temperatureUnit)
+            )
+        }
     }
 }
 

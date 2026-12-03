@@ -1,6 +1,12 @@
 
 package com.example.urcast.screens
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -10,6 +16,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.urcast.WeatherNode
 import com.example.urcast.data.remote.dto.ConditionsResponseDto
@@ -37,9 +44,22 @@ fun HomeScreen(
 
         // Weather station selector
         Box {
+            val containerColor by animateColorAsState(
+                targetValue = if (nodeMenuExpanded) {
+                    MaterialTheme.colorScheme.secondaryContainer
+                } else {
+                    MaterialTheme.colorScheme.surface
+                },
+                animationSpec = tween(250),
+                label = "stationSelectorColor"
+            )
+
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                onClick = { nodeMenuExpanded = true }
+                onClick = { nodeMenuExpanded = true },
+                shape = MaterialTheme.shapes.medium,
+                colors = CardDefaults.cardColors(containerColor = containerColor),
+                elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
             ) {
                 Row(
                     modifier = Modifier
@@ -51,17 +71,28 @@ fun HomeScreen(
                     Column {
                         Text(
                             "SELECT WEATHER STATION",
-                            style = MaterialTheme.typography.labelSmall
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                        Spacer(modifier = Modifier.height(2.dp))
                         Text(
-                            node.name,
-                            style = MaterialTheme.typography.titleMedium
+                            node.locationName?.takeIf { it.isNotBlank() } ?: node.name,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold
                         )
+                        if (!node.locationName.isNullOrBlank()) {
+                            Text(
+                                text = node.name,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
 
                     Icon(
                         Icons.Filled.ArrowDropDown,
-                        contentDescription = "Select weather station"
+                        contentDescription = "Select weather station",
+                        tint = MaterialTheme.colorScheme.primary
                     )
                 }
             }
@@ -74,7 +105,22 @@ fun HomeScreen(
             ) {
                 nodes.forEach { availableNode ->
                     DropdownMenuItem(
-                        text = { Text(availableNode.name) },
+                        text = {
+                            Column {
+                                Text(
+                                    availableNode.locationName
+                                        ?.takeIf { it.isNotBlank() }
+                                        ?: availableNode.name
+                                )
+                                if (!availableNode.locationName.isNullOrBlank()) {
+                                    Text(
+                                        text = availableNode.name,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                        },
                         onClick = {
                             onNodeSelected(availableNode)
                             nodeMenuExpanded = false
@@ -86,13 +132,21 @@ fun HomeScreen(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        WeatherDashboardScreen(
-            node = node,
-            temperatureUnit = temperatureUnit,
-            conditions = conditions,
-            hourlyForecast = hourlyForecast,
-            dailyForecast = dailyForecast
-        )
+        AnimatedContent(
+            targetState = node.name,
+            transitionSpec = {
+                fadeIn(tween(300)) togetherWith fadeOut(tween(200))
+            },
+            label = "stationContentTransition"
+        ) {
+            WeatherDashboardScreen(
+                node = node,
+                temperatureUnit = temperatureUnit,
+                conditions = conditions,
+                hourlyForecast = hourlyForecast,
+                dailyForecast = dailyForecast
+            )
+        }
 
         Spacer(modifier = Modifier.height(16.dp))
 

@@ -1,6 +1,8 @@
 package com.example.urcast.screens
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -21,16 +23,22 @@ fun RegisterContributorScreen(
     var confirmPassword by remember { mutableStateOf("") }
     var validationError by remember { mutableStateOf<String?>(null) }
 
-    Column(
+    Box(
         modifier = Modifier
             .fillMaxSize()
-            .padding(24.dp),
-        verticalArrangement = Arrangement.Center
+            .imePadding()
     ) {
-        Text(
-            text = "Become a Contributor",
-            style = MaterialTheme.typography.headlineSmall
-        )
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(24.dp),
+            verticalArrangement = Arrangement.Center
+        ) {
+            Text(
+                text = "Become a Contributor",
+                style = MaterialTheme.typography.headlineSmall
+            )
 
         Spacer(Modifier.height(8.dp))
 
@@ -123,6 +131,7 @@ fun RegisterContributorScreen(
             enabled = !isLoading
         ) {
             Text("Already have an account? Log In")
+        }
         }
     }
 }

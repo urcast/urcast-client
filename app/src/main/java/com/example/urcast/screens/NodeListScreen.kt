@@ -6,11 +6,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
@@ -87,25 +89,42 @@ fun RegisteredNodeDetailsScreen(
 
         Text(
             text = node.node_name,
-            style = MaterialTheme.typography.headlineSmall
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.Bold
         )
 
         Spacer(Modifier.height(20.dp))
 
-        Text("NODE INFORMATION",
-            style = MaterialTheme.typography.labelLarge
-        )
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = MaterialTheme.shapes.large,
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.surface
+            ),
+            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    "NODE INFORMATION",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
 
-        Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(4.dp))
 
-        Text("Node ID: ${node.node_id}")
-        Text("Owner ID: ${node.user_id}")
-        Text("Location: ${node.location_name ?: "Not provided"}")
-        Text("Latitude: ${node.latitude ?: "Not provided"}")
-        Text("Longitude: ${node.longitude ?: "Not provided"}")
-        Text("Status: ${node.status}")
-        Text("Installed: ${node.installed_at ?: "Unknown"}")
-        Text("Last seen: ${node.last_seen ?: "Not recorded"}")
+                InfoRow("Node ID", "${node.node_id}")
+                InfoRow("Owner ID", "${node.user_id}")
+                InfoRow("Location", node.location_name ?: "Not provided")
+                InfoRow("Latitude", "${node.latitude ?: "Not provided"}")
+                InfoRow("Longitude", "${node.longitude ?: "Not provided"}")
+                InfoRow("Status", node.status)
+                InfoRow("Installed", node.installed_at ?: "Unknown")
+                InfoRow("Last seen", node.last_seen ?: "Not recorded")
+            }
+        }
 
         if (isOwner) {
             Spacer(Modifier.height(20.dp))
@@ -113,7 +132,8 @@ fun RegisteredNodeDetailsScreen(
             if (onEditNode != null) {
                 Button(
                     onClick = onEditNode,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = MaterialTheme.shapes.medium
                 ) {
                     Icon(
                         imageVector = Icons.Filled.Edit,
@@ -130,6 +150,7 @@ fun RegisteredNodeDetailsScreen(
                 Button(
                     onClick = { showDeleteDialog = true },
                     modifier = Modifier.fillMaxWidth(),
+                    shape = MaterialTheme.shapes.medium,
                     colors = ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.error
                     )
@@ -148,7 +169,9 @@ fun RegisteredNodeDetailsScreen(
 
         Text(
             "Sensor readings and hardware diagnostics will appear here " +
-                    "when their API endpoints are connected."
+                    "when their API endpoints are connected.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 
@@ -175,6 +198,26 @@ fun RegisteredNodeDetailsScreen(
                     Text("Cancel")
                 }
             }
+        )
+    }
+}
+
+@Composable
+private fun InfoRow(label: String, value: String) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(Modifier.width(16.dp))
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.Medium
         )
     }
 }
