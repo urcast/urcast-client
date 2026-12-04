@@ -2,14 +2,24 @@ package com.example.urcast.screens
 
 import com.example.urcast.components.ReadingTile
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.Place
@@ -21,14 +31,27 @@ import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupPositionProvider
+import androidx.compose.ui.window.PopupProperties
 import com.example.urcast.WeatherNode
 import com.example.urcast.components.conditionLabel
 import com.example.urcast.components.formatLastRecorded
@@ -62,6 +85,155 @@ private fun DiscrepancyRow(label: String, nodeValue: String?, apiValue: String?)
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
+}
+
+@Composable
+private fun WeatherStationDropdown(
+    expanded: Boolean,
+    anchorBounds: Rect?,
+    nodes: List<WeatherNode>,
+    selectedNode: WeatherNode,
+    onNodeSelected: (WeatherNode) -> Unit,
+    onDismiss: () -> Unit
+) {
+    if (anchorBounds == null) return
+
+    val density = LocalDensity.current
+
+    val visibleState = remember { MutableTransitionState(false) }
+    visibleState.targetState = expanded
+
+    if (!visibleState.currentState && !visibleState.targetState) return
+
+    Popup(
+        popupPositionProvider = remember(density) {
+            object : PopupPositionProvider {
+                override fun calculatePosition(
+                    anchorBounds: IntRect,
+                    windowSize: IntSize,
+                    layoutDirection: LayoutDirection,
+                    popupContentSize: IntSize
+                ): IntOffset {
+                    val gap = with(density) { 0.dp.roundToPx() }
+                    return IntOffset(
+                        x = anchorBounds.left,
+                        y = anchorBounds.bottom + gap
+                    )
+                }
+            }
+        },
+        properties = PopupProperties(
+            focusable = true,
+            dismissOnBackPress = true,
+            dismissOnClickOutside = true
+        ),
+        onDismissRequest = onDismiss
+    ) {
+        val measuredWidth = with(density) { anchorBounds.width.toDp() }
+        AnimatedVisibility(
+            visibleState = visibleState,
+            modifier = Modifier.width(measuredWidth).widthIn(max = 480.dp),
+            enter = fadeIn(
+                animationSpec = tween(
+                    durationMillis = 300,
+                    easing = LinearOutSlowInEasing
+                )
+            ) +
+                expandVertically(
+                    animationSpec = tween(260, easing = FastOutSlowInEasing),
+                    expandFrom = Alignment.Top,
+                    clip = true
+                ) +
+                slideInVertically(
+                    animationSpec = tween(260, easing = FastOutSlowInEasing),
+                    initialOffsetY = { -it }
+                ),
+            exit = fadeOut(
+                animationSpec = tween(220, easing = LinearOutSlowInEasing)
+            ) +
+                shrinkVertically(
+                    animationSpec = tween(200, easing = FastOutSlowInEasing),
+                    shrinkTowards = Alignment.Top,
+                    clip = true
+                ) +
+                slideOutVertically(
+                    animationSpec = tween(200, easing = FastOutSlowInEasing),
+                    targetOffsetY = { -it }
+                )
+        ) {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = MaterialTheme.shapes.medium,
+                color = MaterialTheme.colorScheme.surface,
+                tonalElevation = 3.dp,
+                shadowElevation = 6.dp
+            ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 360.dp)
+                    .verticalScroll(rememberScrollState())
+                    .padding(8.dp)
+            ) {
+                nodes.forEach { availableNode ->
+                    val isSelected = availableNode.name == selectedNode.name
+
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(MaterialTheme.shapes.medium)
+                            .clickable { onNodeSelected(availableNode) },
+                        color = if (isSelected) {
+                            MaterialTheme.colorScheme.secondaryContainer
+                        } else {
+                            Color.Transparent
+                        }
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = availableNode.locationName
+                                        ?.takeIf { it.isNotBlank() }
+                                        ?: availableNode.name,
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                                if (!availableNode.locationName.isNullOrBlank()) {
+                                    Text(
+                                        text = availableNode.name,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+
+                            Icon(
+                                imageVector = if (isSelected) {
+                                    Icons.Filled.Check
+                                } else {
+                                    Icons.Filled.ChevronRight
+                                },
+                                contentDescription = null,
+                                tint = if (isSelected) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                }
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(4.dp))
+                }
+            }
+        }
+    }
+}
 }
 
 @Composable
@@ -218,13 +390,23 @@ fun WeatherDashboardScreen(
             ) {
                 val contentColor = MaterialTheme.colorScheme.onPrimaryContainer
 
+                var headerBounds by remember { mutableStateOf<Rect?>(null) }
+                var lastDismissAt by remember { mutableLongStateOf(0L) }
+
                 // Location header — tap to switch weather station.
                 Box {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(MaterialTheme.shapes.small)
-                            .clickable { nodeMenuExpanded = true },
+                            .onGloballyPositioned { coordinates ->
+                                headerBounds = coordinates.boundsInWindow()
+                            }
+                            .clickable {
+                                val now = System.currentTimeMillis()
+                                val recentlyDismissed = now - lastDismissAt < 250L
+                                nodeMenuExpanded = !nodeMenuExpanded && !recentlyDismissed
+                            },
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
@@ -265,39 +447,27 @@ fun WeatherDashboardScreen(
                         Icon(
                             imageVector = Icons.Filled.ArrowDropDown,
                             contentDescription = "Select weather station",
-                            tint = contentColor
+                            tint = contentColor,
+                            modifier = Modifier.rotate(
+                                if (nodeMenuExpanded) 180f else 0f
+                            )
                         )
                     }
 
-                    DropdownMenu(
+                    WeatherStationDropdown(
                         expanded = nodeMenuExpanded,
-                        onDismissRequest = { nodeMenuExpanded = false }
-                    ) {
-                        nodes.forEach { availableNode ->
-                            DropdownMenuItem(
-                                text = {
-                                    Column {
-                                        Text(
-                                            availableNode.locationName
-                                                ?.takeIf { it.isNotBlank() }
-                                                ?: availableNode.name
-                                        )
-                                        if (!availableNode.locationName.isNullOrBlank()) {
-                                            Text(
-                                                text = availableNode.name,
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                                            )
-                                        }
-                                    }
-                                },
-                                onClick = {
-                                    onNodeSelected(availableNode)
-                                    nodeMenuExpanded = false
-                                }
-                            )
+                        anchorBounds = headerBounds,
+                        nodes = nodes,
+                        selectedNode = node,
+                        onNodeSelected = {
+                            onNodeSelected(it)
+                            nodeMenuExpanded = false
+                        },
+                        onDismiss = {
+                            lastDismissAt = System.currentTimeMillis()
+                            nodeMenuExpanded = false
                         }
-                    }
+                    )
                 }
 
                 if (showingForecastData) {
