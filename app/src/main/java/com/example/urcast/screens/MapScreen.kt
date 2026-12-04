@@ -132,10 +132,10 @@ fun MapScreen(
 
                 if (latitude != null && longitude != null) {
 
-                    //5km circle around node
+                    //1km circle around node
                     Circle(
                         center = LatLng(latitude, longitude),
-                        radius = 5000.0,
+                        radius = 1000.0,
                         fillColor = Color(0x333F8EFC),
                         strokeColor = Color(0xFF3F8EFC),
                         strokeWidth = 2f
