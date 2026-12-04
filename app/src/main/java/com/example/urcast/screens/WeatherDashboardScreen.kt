@@ -9,6 +9,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.Place
@@ -22,6 +23,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -65,6 +67,8 @@ private fun DiscrepancyRow(label: String, nodeValue: String?, apiValue: String?)
 @Composable
 fun WeatherDashboardScreen(
     node: WeatherNode,
+    nodes: List<WeatherNode>,
+    onNodeSelected: (WeatherNode) -> Unit,
     temperatureUnit: String,
     conditions: ConditionsResponseDto?,
     hourlyForecast: HourlyForecastResponseDto?,
@@ -73,6 +77,8 @@ fun WeatherDashboardScreen(
     val latest = conditions?.readings?.firstOrNull()
     val api = latest?.api
     val apiFilled = latest?.api_filled.orEmpty()
+
+    var nodeMenuExpanded by remember { mutableStateOf(false) }
 
     // The nearest upcoming hourly forecast, used when the node has no readings.
     val forecastFallback = hourlyForecast?.items?.firstOrNull()
@@ -212,41 +218,83 @@ fun WeatherDashboardScreen(
             ) {
                 val contentColor = MaterialTheme.colorScheme.onPrimaryContainer
 
-                // Location header — makes it obvious where the data comes from.
-                Row(
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.Place,
-                        contentDescription = null,
-                        tint = contentColor,
-                        modifier = Modifier.size(20.dp)
-                    )
-
-                    Spacer(modifier = Modifier.width(8.dp))
-
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = node.locationName?.takeIf { it.isNotBlank() }
-                                ?: node.name,
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = contentColor
+                // Location header — tap to switch weather station.
+                Box {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(MaterialTheme.shapes.small)
+                            .clickable { nodeMenuExpanded = true },
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Place,
+                            contentDescription = null,
+                            tint = contentColor,
+                            modifier = Modifier.size(20.dp)
                         )
 
-                        if (!node.locationName.isNullOrBlank()) {
+                        Spacer(modifier = Modifier.width(8.dp))
+
+                        Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = node.name,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = contentColor.copy(alpha = 0.85f)
+                                text = node.locationName?.takeIf { it.isNotBlank() }
+                                    ?: node.name,
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = contentColor
                             )
+
+                            if (!node.locationName.isNullOrBlank()) {
+                                Text(
+                                    text = node.name,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = contentColor.copy(alpha = 0.85f)
+                                )
+                            }
+
+                            if (node.latitude != 0.0 || node.longitude != 0.0) {
+                                Text(
+                                    text = "%.4f, %.4f".format(node.latitude, node.longitude),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = contentColor.copy(alpha = 0.7f)
+                                )
+                            }
                         }
 
-                        if (node.latitude != 0.0 || node.longitude != 0.0) {
-                            Text(
-                                text = "%.4f, %.4f".format(node.latitude, node.longitude),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = contentColor.copy(alpha = 0.7f)
+                        Icon(
+                            imageVector = Icons.Filled.ArrowDropDown,
+                            contentDescription = "Select weather station",
+                            tint = contentColor
+                        )
+                    }
+
+                    DropdownMenu(
+                        expanded = nodeMenuExpanded,
+                        onDismissRequest = { nodeMenuExpanded = false }
+                    ) {
+                        nodes.forEach { availableNode ->
+                            DropdownMenuItem(
+                                text = {
+                                    Column {
+                                        Text(
+                                            availableNode.locationName
+                                                ?.takeIf { it.isNotBlank() }
+                                                ?: availableNode.name
+                                        )
+                                        if (!availableNode.locationName.isNullOrBlank()) {
+                                            Text(
+                                                text = availableNode.name,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+                                    }
+                                },
+                                onClick = {
+                                    onNodeSelected(availableNode)
+                                    nodeMenuExpanded = false
+                                }
                             )
                         }
                     }
