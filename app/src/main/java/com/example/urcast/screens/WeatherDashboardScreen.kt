@@ -2,12 +2,25 @@ package com.example.urcast.screens
 
 import com.example.urcast.components.ReadingTile
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Schedule
@@ -18,13 +31,27 @@ import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupPositionProvider
+import androidx.compose.ui.window.PopupProperties
 import com.example.urcast.WeatherNode
 import com.example.urcast.components.conditionLabel
 import com.example.urcast.components.formatLastRecorded
@@ -40,8 +67,180 @@ private data class DisplayedMetric(
 )
 
 @Composable
+private fun DiscrepancyRow(label: String, nodeValue: String?, apiValue: String?) {
+    if (nodeValue == null && apiValue == null) return
+
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.Medium
+        )
+        Text(
+            text = "${nodeValue ?: "—"} → ${apiValue ?: "—"}",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+@Composable
+private fun WeatherStationDropdown(
+    expanded: Boolean,
+    anchorBounds: Rect?,
+    nodes: List<WeatherNode>,
+    selectedNode: WeatherNode,
+    onNodeSelected: (WeatherNode) -> Unit,
+    onDismiss: () -> Unit
+) {
+    if (anchorBounds == null) return
+
+    val density = LocalDensity.current
+
+    val visibleState = remember { MutableTransitionState(false) }
+    visibleState.targetState = expanded
+
+    if (!visibleState.currentState && !visibleState.targetState) return
+
+    Popup(
+        popupPositionProvider = remember(density) {
+            object : PopupPositionProvider {
+                override fun calculatePosition(
+                    anchorBounds: IntRect,
+                    windowSize: IntSize,
+                    layoutDirection: LayoutDirection,
+                    popupContentSize: IntSize
+                ): IntOffset {
+                    val gap = with(density) { 0.dp.roundToPx() }
+                    return IntOffset(
+                        x = anchorBounds.left,
+                        y = anchorBounds.bottom + gap
+                    )
+                }
+            }
+        },
+        properties = PopupProperties(
+            focusable = true,
+            dismissOnBackPress = true,
+            dismissOnClickOutside = true
+        ),
+        onDismissRequest = onDismiss
+    ) {
+        val measuredWidth = with(density) { anchorBounds.width.toDp() }
+        AnimatedVisibility(
+            visibleState = visibleState,
+            modifier = Modifier.width(measuredWidth).widthIn(max = 480.dp),
+            enter = fadeIn(
+                animationSpec = tween(
+                    durationMillis = 300,
+                    easing = LinearOutSlowInEasing
+                )
+            ) +
+                expandVertically(
+                    animationSpec = tween(260, easing = FastOutSlowInEasing),
+                    expandFrom = Alignment.Top,
+                    clip = true
+                ) +
+                slideInVertically(
+                    animationSpec = tween(260, easing = FastOutSlowInEasing),
+                    initialOffsetY = { -it }
+                ),
+            exit = fadeOut(
+                animationSpec = tween(220, easing = LinearOutSlowInEasing)
+            ) +
+                shrinkVertically(
+                    animationSpec = tween(200, easing = FastOutSlowInEasing),
+                    shrinkTowards = Alignment.Top,
+                    clip = true
+                ) +
+                slideOutVertically(
+                    animationSpec = tween(200, easing = FastOutSlowInEasing),
+                    targetOffsetY = { -it }
+                )
+        ) {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = MaterialTheme.shapes.medium,
+                color = MaterialTheme.colorScheme.surface,
+                tonalElevation = 3.dp,
+                shadowElevation = 6.dp
+            ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 360.dp)
+                    .verticalScroll(rememberScrollState())
+                    .padding(8.dp)
+            ) {
+                nodes.forEach { availableNode ->
+                    val isSelected = availableNode.name == selectedNode.name
+
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(MaterialTheme.shapes.medium)
+                            .clickable { onNodeSelected(availableNode) },
+                        color = if (isSelected) {
+                            MaterialTheme.colorScheme.secondaryContainer
+                        } else {
+                            Color.Transparent
+                        }
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = availableNode.locationName
+                                        ?.takeIf { it.isNotBlank() }
+                                        ?: availableNode.name,
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                                if (!availableNode.locationName.isNullOrBlank()) {
+                                    Text(
+                                        text = availableNode.name,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+
+                            Icon(
+                                imageVector = if (isSelected) {
+                                    Icons.Filled.Check
+                                } else {
+                                    Icons.Filled.ChevronRight
+                                },
+                                contentDescription = null,
+                                tint = if (isSelected) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                }
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(4.dp))
+                }
+            }
+        }
+    }
+}
+}
+
+@Composable
 fun WeatherDashboardScreen(
     node: WeatherNode,
+    nodes: List<WeatherNode>,
+    onNodeSelected: (WeatherNode) -> Unit,
     temperatureUnit: String,
     conditions: ConditionsResponseDto?,
     hourlyForecast: HourlyForecastResponseDto?,
@@ -50,6 +249,8 @@ fun WeatherDashboardScreen(
     val latest = conditions?.readings?.firstOrNull()
     val api = latest?.api
     val apiFilled = latest?.api_filled.orEmpty()
+
+    var nodeMenuExpanded by remember { mutableStateOf(false) }
 
     // The nearest upcoming hourly forecast, used when the node has no readings.
     val forecastFallback = hourlyForecast?.items?.firstOrNull()
@@ -189,44 +390,84 @@ fun WeatherDashboardScreen(
             ) {
                 val contentColor = MaterialTheme.colorScheme.onPrimaryContainer
 
-                // Location header — makes it obvious where the data comes from.
-                Row(
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.Place,
-                        contentDescription = null,
-                        tint = contentColor,
-                        modifier = Modifier.size(20.dp)
-                    )
+                var headerBounds by remember { mutableStateOf<Rect?>(null) }
+                var lastDismissAt by remember { mutableLongStateOf(0L) }
 
-                    Spacer(modifier = Modifier.width(8.dp))
-
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = node.locationName?.takeIf { it.isNotBlank() }
-                                ?: node.name,
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = contentColor
+                // Location header — tap to switch weather station.
+                Box {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(MaterialTheme.shapes.small)
+                            .onGloballyPositioned { coordinates ->
+                                headerBounds = coordinates.boundsInWindow()
+                            }
+                            .clickable {
+                                val now = System.currentTimeMillis()
+                                val recentlyDismissed = now - lastDismissAt < 250L
+                                nodeMenuExpanded = !nodeMenuExpanded && !recentlyDismissed
+                            },
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Place,
+                            contentDescription = null,
+                            tint = contentColor,
+                            modifier = Modifier.size(20.dp)
                         )
 
-                        if (!node.locationName.isNullOrBlank()) {
+                        Spacer(modifier = Modifier.width(8.dp))
+
+                        Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = node.name,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = contentColor.copy(alpha = 0.85f)
+                                text = node.locationName?.takeIf { it.isNotBlank() }
+                                    ?: node.name,
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = contentColor
                             )
+
+                            if (!node.locationName.isNullOrBlank()) {
+                                Text(
+                                    text = node.name,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = contentColor.copy(alpha = 0.85f)
+                                )
+                            }
+
+                            if (node.latitude != 0.0 || node.longitude != 0.0) {
+                                Text(
+                                    text = "%.4f, %.4f".format(node.latitude, node.longitude),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = contentColor.copy(alpha = 0.7f)
+                                )
+                            }
                         }
 
-                        if (node.latitude != 0.0 || node.longitude != 0.0) {
-                            Text(
-                                text = "%.4f, %.4f".format(node.latitude, node.longitude),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = contentColor.copy(alpha = 0.7f)
+                        Icon(
+                            imageVector = Icons.Filled.ArrowDropDown,
+                            contentDescription = "Select weather station",
+                            tint = contentColor,
+                            modifier = Modifier.rotate(
+                                if (nodeMenuExpanded) 180f else 0f
                             )
-                        }
+                        )
                     }
+
+                    WeatherStationDropdown(
+                        expanded = nodeMenuExpanded,
+                        anchorBounds = headerBounds,
+                        nodes = nodes,
+                        selectedNode = node,
+                        onNodeSelected = {
+                            onNodeSelected(it)
+                            nodeMenuExpanded = false
+                        },
+                        onDismiss = {
+                            lastDismissAt = System.currentTimeMillis()
+                            nodeMenuExpanded = false
+                        }
+                    )
                 }
 
                 if (showingForecastData) {
@@ -377,15 +618,23 @@ fun WeatherDashboardScreen(
         if (latest?.matches == false) {
             Spacer(modifier = Modifier.height(12.dp))
 
+            var showDiscrepancyDialog by remember { mutableStateOf(false) }
+
+            val differences = latest.differences.orEmpty()
+            val notes = latest.notes.orEmpty()
+
             Card(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { showDiscrepancyDialog = true },
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.errorContainer
                 )
             ) {
                 Row(
                     modifier = Modifier.padding(16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
                         imageVector = Icons.Filled.Warning,
@@ -393,31 +642,65 @@ fun WeatherDashboardScreen(
                         tint = MaterialTheme.colorScheme.onErrorContainer
                     )
 
-                    Column {
+                    Text(
+                        text = "Sensor and forecast disagree",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onErrorContainer,
+                        modifier = Modifier.weight(1f)
+                    )
+
+                    Icon(
+                        imageVector = Icons.Filled.ChevronRight,
+                        contentDescription = "View discrepancies",
+                        tint = MaterialTheme.colorScheme.onErrorContainer
+                    )
+                }
+            }
+
+            if (showDiscrepancyDialog) {
+                AlertDialog(
+                    onDismissRequest = { showDiscrepancyDialog = false },
+                    confirmButton = {
+                        TextButton(onClick = { showDiscrepancyDialog = false }) {
+                            Text("Close")
+                        }
+                    },
+                    title = {
                         Text(
                             text = "Sensor and forecast disagree",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onErrorContainer
+                            fontWeight = FontWeight.Bold
                         )
+                    },
+                    text = {
+                        Column(
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            val node = latest.node
+                            val api = latest.api
 
-                        if (latest.differences.orEmpty().isNotEmpty()) {
-                            Text(
-                                text = "Different: ${latest.differences.orEmpty().joinToString(", ")}",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onErrorContainer
-                            )
-                        }
+                            DiscrepancyRow("Condition", latest.node_condition, latest.api_condition)
+                            DiscrepancyRow("Temperature", node?.temperature, api?.temperature)
+                            DiscrepancyRow("Humidity", node?.humidity, api?.humidity)
+                            DiscrepancyRow("Pressure", node?.pressure, api?.pressure)
 
-                        latest.notes.orEmpty().forEach { note ->
-                            Text(
-                                text = note,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onErrorContainer
-                            )
+                            differences.forEach { difference ->
+                                Text(
+                                    text = difference,
+                                    style = MaterialTheme.typography.bodyMedium
+                                )
+                            }
+
+                            notes.forEach { note ->
+                                Text(
+                                    text = note,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
                         }
                     }
-                }
+                )
             }
         }
 
