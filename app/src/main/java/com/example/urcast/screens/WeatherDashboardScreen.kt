@@ -6,8 +6,10 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Schedule
@@ -38,6 +40,27 @@ private data class DisplayedMetric(
     val value: Double?,
     val fromForecast: Boolean
 )
+
+@Composable
+private fun DiscrepancyRow(label: String, nodeValue: String?, apiValue: String?) {
+    if (nodeValue == null && apiValue == null) return
+
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.Medium
+        )
+        Text(
+            text = "${nodeValue ?: "—"} → ${apiValue ?: "—"}",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
 
 @Composable
 fun WeatherDashboardScreen(
@@ -377,15 +400,23 @@ fun WeatherDashboardScreen(
         if (latest?.matches == false) {
             Spacer(modifier = Modifier.height(12.dp))
 
+            var showDiscrepancyDialog by remember { mutableStateOf(false) }
+
+            val differences = latest.differences.orEmpty()
+            val notes = latest.notes.orEmpty()
+
             Card(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { showDiscrepancyDialog = true },
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.errorContainer
                 )
             ) {
                 Row(
                     modifier = Modifier.padding(16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
                         imageVector = Icons.Filled.Warning,
@@ -393,31 +424,65 @@ fun WeatherDashboardScreen(
                         tint = MaterialTheme.colorScheme.onErrorContainer
                     )
 
-                    Column {
+                    Text(
+                        text = "Sensor and forecast disagree",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onErrorContainer,
+                        modifier = Modifier.weight(1f)
+                    )
+
+                    Icon(
+                        imageVector = Icons.Filled.ChevronRight,
+                        contentDescription = "View discrepancies",
+                        tint = MaterialTheme.colorScheme.onErrorContainer
+                    )
+                }
+            }
+
+            if (showDiscrepancyDialog) {
+                AlertDialog(
+                    onDismissRequest = { showDiscrepancyDialog = false },
+                    confirmButton = {
+                        TextButton(onClick = { showDiscrepancyDialog = false }) {
+                            Text("Close")
+                        }
+                    },
+                    title = {
                         Text(
                             text = "Sensor and forecast disagree",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onErrorContainer
+                            fontWeight = FontWeight.Bold
                         )
+                    },
+                    text = {
+                        Column(
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            val node = latest.node
+                            val api = latest.api
 
-                        if (latest.differences.orEmpty().isNotEmpty()) {
-                            Text(
-                                text = "Different: ${latest.differences.orEmpty().joinToString(", ")}",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onErrorContainer
-                            )
-                        }
+                            DiscrepancyRow("Condition", latest.node_condition, latest.api_condition)
+                            DiscrepancyRow("Temperature", node?.temperature, api?.temperature)
+                            DiscrepancyRow("Humidity", node?.humidity, api?.humidity)
+                            DiscrepancyRow("Pressure", node?.pressure, api?.pressure)
 
-                        latest.notes.orEmpty().forEach { note ->
-                            Text(
-                                text = note,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onErrorContainer
-                            )
+                            differences.forEach { difference ->
+                                Text(
+                                    text = difference,
+                                    style = MaterialTheme.typography.bodyMedium
+                                )
+                            }
+
+                            notes.forEach { note ->
+                                Text(
+                                    text = note,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
                         }
                     }
-                }
+                )
             }
         }
 
