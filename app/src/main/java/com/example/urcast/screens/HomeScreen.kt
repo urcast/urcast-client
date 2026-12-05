@@ -25,7 +25,11 @@ fun HomeScreen(
     temperatureUnit: String,
     conditions: ConditionsResponseDto?,
     hourlyForecast: HourlyForecastResponseDto?,
-    dailyForecast: DailyForecastResponseDto?
+    dailyForecast: DailyForecastResponseDto?,
+    favouriteNodeIds: Set<Int> = emptySet(),
+    currentUserId: Int? = null,
+    onToggleFavourite: (WeatherNode) -> Unit = {},
+    requireSignInForFavourites: Boolean = false
 ) {
     Column(
         modifier = Modifier
@@ -48,7 +52,11 @@ fun HomeScreen(
                 temperatureUnit = temperatureUnit,
                 conditions = conditions,
                 hourlyForecast = hourlyForecast,
-                dailyForecast = dailyForecast
+                dailyForecast = dailyForecast,
+                favouriteNodeIds = favouriteNodeIds,
+                currentUserId = currentUserId,
+                onToggleFavourite = onToggleFavourite,
+                requireSignInForFavourites = requireSignInForFavourites
             )
         }
 
