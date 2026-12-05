@@ -11,5 +11,9 @@ data class WeatherNode(
     val latitude: Double,
     val longitude: Double,
     val locationName: String? = null,
-    val hardwareComponents: List<HardwareComponent> = emptyList()
+    val hardwareComponents: List<HardwareComponent> = emptyList(),
+    /** Backend id used for favourites and ownership checks. -1 when unknown. */
+    val nodeId: Int = -1,
+    /** Contributor who registered the node. `null` when unknown. */
+    val userId: Int? = null
 )

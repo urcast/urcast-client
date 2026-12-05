@@ -20,6 +20,8 @@ import retrofit2.http.DELETE
 import com.example.urcast.data.remote.dto.CreateNodeRequest
 import com.example.urcast.data.remote.dto.UpdateNodeRequest
 import com.example.urcast.data.remote.dto.ChangePasswordRequest
+import com.example.urcast.data.remote.dto.CreateFavouriteRequest
+import com.example.urcast.data.remote.dto.FavouriteDto
 
 interface UrCastApiService {
 
@@ -79,6 +81,23 @@ interface UrCastApiService {
     ): NodeDto
     @DELETE("api/node/{node_id}")
     suspend fun deleteNode(
+        @Path("node_id") nodeId: Int
+    ): retrofit2.Response<Unit>
+
+    @GET("api/user/{user_id}/favourites")
+    suspend fun getFavourites(
+        @Path("user_id") userId: Int
+    ): List<FavouriteDto>
+
+    @POST("api/user/{user_id}/favourites")
+    suspend fun createFavourite(
+        @Path("user_id") userId: Int,
+        @Body request: CreateFavouriteRequest
+    ): FavouriteDto
+
+    @DELETE("api/user/{user_id}/favourites/{node_id}")
+    suspend fun deleteFavourite(
+        @Path("user_id") userId: Int,
         @Path("node_id") nodeId: Int
     ): retrofit2.Response<Unit>
 }
