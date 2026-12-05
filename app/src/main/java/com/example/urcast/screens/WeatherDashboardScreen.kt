@@ -497,7 +497,7 @@ fun WeatherDashboardScreen(
             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
         ) {
             Column(
-                modifier = Modifier.padding(24.dp)
+                modifier = Modifier.padding(20.dp)
             ) {
                 val contentColor = MaterialTheme.colorScheme.onPrimaryContainer
 
@@ -506,39 +506,50 @@ fun WeatherDashboardScreen(
 
                 // Location header — tap to switch weather station.
                 Box {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(MaterialTheme.shapes.small)
-                            .onGloballyPositioned { coordinates ->
-                                headerBounds = coordinates.boundsInWindow()
-                            }
-                            .clickable {
-                                val now = System.currentTimeMillis()
-                                val recentlyDismissed = now - lastDismissAt < 250L
-                                nodeMenuExpanded = !nodeMenuExpanded && !recentlyDismissed
-                            },
-                        verticalAlignment = Alignment.CenterVertically
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = MaterialTheme.shapes.large,
+                        color = contentColor.copy(alpha = 0.10f)
                     ) {
-                        Icon(
-                            imageVector = Icons.Filled.Place,
-                            contentDescription = null,
-                            tint = contentColor,
-                            modifier = Modifier.size(20.dp)
-                        )
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(MaterialTheme.shapes.large)
+                                .onGloballyPositioned { coordinates ->
+                                    headerBounds = coordinates.boundsInWindow()
+                                }
+                                .clickable {
+                                    val now = System.currentTimeMillis()
+                                    val recentlyDismissed = now - lastDismissAt < 250L
+                                    nodeMenuExpanded = !nodeMenuExpanded && !recentlyDismissed
+                                }
+                                .padding(
+                                    start = 16.dp,
+                                    top = 4.dp,
+                                    end = 16.dp,
+                                    bottom = 16.dp
+                                ),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Place,
+                                contentDescription = null,
+                                tint = contentColor,
+                                modifier = Modifier.size(30.dp)
+                            )
 
-                        Spacer(modifier = Modifier.width(8.dp))
+                            Spacer(modifier = Modifier.width(16.dp))
 
-                        Column(modifier = Modifier.weight(1f)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(
-                                    text = node.locationName?.takeIf { it.isNotBlank() }
-                                        ?: node.name,
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold,
-                                    color = contentColor,
-                                    modifier = Modifier.weight(1f, fill = false)
-                                )
+                            Column(modifier = Modifier.weight(1f)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(
+                                        text = node.locationName?.takeIf { it.isNotBlank() }
+                                            ?: node.name,
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.Bold,
+                                        color = contentColor,
+                                        modifier = Modifier.weight(1f, fill = false)
+                                    )
 
                                 // Favourite star sits beside the node name. The
                                 // IconButton consumes the tap so the station
@@ -553,31 +564,35 @@ fun WeatherDashboardScreen(
                                 )
                             }
 
-                            if (!node.locationName.isNullOrBlank()) {
-                                Text(
-                                    text = node.name,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = contentColor.copy(alpha = 0.85f)
-                                )
+                                if (!node.locationName.isNullOrBlank()) {
+                                    Text(
+                                        text = node.name,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = contentColor.copy(alpha = 0.85f)
+                                    )
+                                }
+
+                                if (node.latitude != 0.0 || node.longitude != 0.0) {
+                                    Text(
+                                        text = "%.4f, %.4f".format(
+                                            node.latitude,
+                                            node.longitude
+                                        ),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = contentColor.copy(alpha = 0.7f)
+                                    )
+                                }
                             }
 
-                            if (node.latitude != 0.0 || node.longitude != 0.0) {
-                                Text(
-                                    text = "%.4f, %.4f".format(node.latitude, node.longitude),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = contentColor.copy(alpha = 0.7f)
+                            Icon(
+                                imageVector = Icons.Filled.ArrowDropDown,
+                                contentDescription = "Select weather station",
+                                tint = contentColor,
+                                modifier = Modifier.rotate(
+                                    if (nodeMenuExpanded) 180f else 0f
                                 )
-                            }
-                        }
-
-                        Icon(
-                            imageVector = Icons.Filled.ArrowDropDown,
-                            contentDescription = "Select weather station",
-                            tint = contentColor,
-                            modifier = Modifier.rotate(
-                                if (nodeMenuExpanded) 180f else 0f
                             )
-                        )
+                        }
                     }
 
                     WeatherStationDropdown(

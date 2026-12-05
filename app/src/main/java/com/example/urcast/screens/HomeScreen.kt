@@ -1,6 +1,7 @@
 
 package com.example.urcast.screens
 
+import android.annotation.SuppressLint
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -17,6 +18,7 @@ import com.example.urcast.data.remote.dto.ConditionsResponseDto
 import com.example.urcast.data.remote.dto.DailyForecastResponseDto
 import com.example.urcast.data.remote.dto.HourlyForecastResponseDto
 
+@SuppressLint("UnusedContentLambdaTargetStateParameter")
 @Composable
 fun HomeScreen(
     node: WeatherNode,
@@ -35,7 +37,7 @@ fun HomeScreen(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(16.dp)
+            .padding(14.dp)
     ) {
 
         AnimatedContent(
@@ -60,7 +62,7 @@ fun HomeScreen(
             )
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(14.dp))
 
     }
 }

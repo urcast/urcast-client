@@ -26,12 +26,11 @@ import com.example.urcast.data.remote.dto.DailyForecastResponseDto
 import com.example.urcast.data.remote.dto.HourlyForecastResponseDto
 
 private enum class OverviewTab(val label: String) {
-    Hours("Hours"),
-    Days("Days"),
-    HoursHistory("7h"),
-    DaysHistory("7d")
+    Hours("Forecast Hours"),
+    Days("Forecast Days"),
+    HoursHistory("History Hours"),
+    DaysHistory("History Days")
 }
-
 @Composable
 fun WeatherOverview(
     temperatureUnit: String,

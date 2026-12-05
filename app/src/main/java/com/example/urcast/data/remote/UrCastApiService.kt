@@ -79,6 +79,7 @@ interface UrCastApiService {
     @POST("api/user/fcm-token")
     suspend fun updateFcmToken(
         @Body request: FcmTokenRequest
+    ): retrofit2.Response<Unit>
     @PATCH("api/node/{node_id}")
     suspend fun updateNode(
         @Path("node_id") nodeId: Int,
