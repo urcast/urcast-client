@@ -10,6 +10,8 @@ import com.example.urcast.data.remote.dto.DailyForecastResponseDto
 import com.example.urcast.data.remote.dto.HourlyForecastResponseDto
 import com.example.urcast.data.remote.dto.NodeDto
 import com.example.urcast.data.remote.dto.ReadingDto
+import com.example.urcast.data.remote.TokenManager
+import com.example.urcast.data.repository.FavouriteRepository
 import com.example.urcast.data.repository.NodeRepository
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -23,6 +25,8 @@ import com.example.urcast.data.remote.dto.UpdateNodeRequest
 data class NodesUiState(
     val nodes: List<NodeDto> = emptyList(),
     val readings: List<ReadingDto> = emptyList(),
+    /** Node ids the signed-in user has favourited. Empty for guests. */
+    val favouriteNodeIds: Set<Int> = emptySet(),
     val conditionsByNode: Map<Int, ConditionsResponseDto> = emptyMap(),
     val hourlyForecastsByNode: Map<Int, HourlyForecastResponseDto> = emptyMap(),
     val dailyForecastsByNode: Map<Int, DailyForecastResponseDto> = emptyMap(),
@@ -44,7 +48,8 @@ data class NodesUiState(
 }
 
 class NodeViewModel(
-    private val repository: NodeRepository = NodeRepository()
+    private val repository: NodeRepository = NodeRepository(),
+    private val favouriteRepository: FavouriteRepository = FavouriteRepository()
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(
@@ -60,7 +65,68 @@ class NodeViewModel(
 
     init {
         fetchData()
+        loadFavourites()
         startAutoRefresh()
+    }
+
+    /**
+     * Loads the signed-in user's favourites. Does nothing for guests, since
+     * favourites are strictly per-user and require authentication.
+     */
+    fun loadFavourites() {
+        val userId = TokenManager.currentUserId ?: run {
+            _uiState.value = _uiState.value.copy(favouriteNodeIds = emptySet())
+            return
+        }
+
+        viewModelScope.launch {
+            try {
+                val favouriteIds = favouriteRepository.getFavouriteNodeIds(userId)
+                _uiState.value = _uiState.value.copy(favouriteNodeIds = favouriteIds)
+            } catch (e: Exception) {
+                // Favourites are non-critical enrichment; leave the star state as-is.
+            }
+        }
+    }
+
+    /**
+     * Flips the favourite state of [nodeId] for the signed-in user.
+     *
+     * The UI updates immediately and is reverted if the request fails, so
+     * tapping the star always feels instant. The result is reported through
+     * [onResult]: `true` on success, `false` when the change could not be saved.
+     */
+    fun toggleFavourite(nodeId: Int, onResult: (Boolean) -> Unit = {}) {
+        val userId = TokenManager.currentUserId ?: run {
+            onResult(false)
+            return
+        }
+
+        val currentlyFavourite = nodeId in _uiState.value.favouriteNodeIds
+        val previousIds = _uiState.value.favouriteNodeIds
+
+        _uiState.value = _uiState.value.copy(
+            favouriteNodeIds = if (currentlyFavourite) {
+                previousIds - nodeId
+            } else {
+                previousIds + nodeId
+            }
+        )
+
+        viewModelScope.launch {
+            try {
+                if (currentlyFavourite) {
+                    favouriteRepository.removeFavourite(userId, nodeId)
+                } else {
+                    favouriteRepository.addFavourite(userId, nodeId)
+                }
+                onResult(true)
+            } catch (e: Exception) {
+                // Roll back so the star reflects what is actually stored server-side.
+                _uiState.value = _uiState.value.copy(favouriteNodeIds = previousIds)
+                onResult(false)
+            }
+        }
     }
 
     /**

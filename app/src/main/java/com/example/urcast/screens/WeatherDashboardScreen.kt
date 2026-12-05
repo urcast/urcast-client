@@ -57,6 +57,7 @@ import com.example.urcast.components.conditionLabel
 import com.example.urcast.components.formatLastRecorded
 import com.example.urcast.components.getConditionIcon
 import com.example.urcast.components.getWeatherIcon
+import com.example.urcast.components.FavouriteStarButton
 import com.example.urcast.data.remote.dto.ConditionsResponseDto
 import com.example.urcast.data.remote.dto.DailyForecastResponseDto
 import com.example.urcast.data.remote.dto.HourlyForecastResponseDto
@@ -65,6 +66,9 @@ private data class DisplayedMetric(
     val value: Double?,
     val fromForecast: Boolean
 )
+
+/** Warm amber used for a filled favourite star in every theme. */
+private val FavouriteActiveTint = Color(0xFFFFC107)
 
 @Composable
 private fun DiscrepancyRow(label: String, nodeValue: String?, apiValue: String?) {
@@ -94,7 +98,10 @@ private fun WeatherStationDropdown(
     nodes: List<WeatherNode>,
     selectedNode: WeatherNode,
     onNodeSelected: (WeatherNode) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    favouriteNodeIds: Set<Int>,
+    currentUserId: Int?,
+    onToggleFavourite: (WeatherNode) -> Unit
 ) {
     if (anchorBounds == null) return
 
@@ -168,72 +175,155 @@ private fun WeatherStationDropdown(
                 tonalElevation = 3.dp,
                 shadowElevation = 6.dp
             ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(max = 360.dp)
-                    .verticalScroll(rememberScrollState())
-                    .padding(8.dp)
-            ) {
-                nodes.forEach { availableNode ->
-                    val isSelected = availableNode.name == selectedNode.name
-
-                    Surface(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(MaterialTheme.shapes.medium)
-                            .clickable { onNodeSelected(availableNode) },
-                        color = if (isSelected) {
-                            MaterialTheme.colorScheme.secondaryContainer
-                        } else {
-                            Color.Transparent
-                        }
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 12.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = availableNode.locationName
-                                        ?.takeIf { it.isNotBlank() }
-                                        ?: availableNode.name,
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                                if (!availableNode.locationName.isNullOrBlank()) {
-                                    Text(
-                                        text = availableNode.name,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                            }
-
-                            Icon(
-                                imageVector = if (isSelected) {
-                                    Icons.Filled.Check
-                                } else {
-                                    Icons.Filled.ChevronRight
-                                },
-                                contentDescription = null,
-                                tint = if (isSelected) {
-                                    MaterialTheme.colorScheme.primary
-                                } else {
-                                    MaterialTheme.colorScheme.onSurfaceVariant
-                                }
-                            )
-                        }
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 360.dp)
+                        .verticalScroll(rememberScrollState())
+                        .padding(8.dp)
+                ) {
+                    val sections = remember(nodes, favouriteNodeIds, currentUserId) {
+                        groupNodesForPicker(nodes, favouriteNodeIds, currentUserId)
                     }
 
-                    Spacer(modifier = Modifier.height(4.dp))
+                    // Sections are rendered in order (Favourites, My Nodes, Other)
+                    // with a divider only between two non-empty sections.
+                    sections.forEachIndexed { index, section ->
+                        if (index > 0) {
+                            HorizontalDivider(
+                                modifier = Modifier.padding(vertical = 4.dp),
+                                color = MaterialTheme.colorScheme.outlineVariant
+                            )
+                        }
+
+                        section.nodes.forEach { availableNode ->
+                            WeatherStationRow(
+                                node = availableNode,
+                                isSelected = availableNode.name == selectedNode.name,
+                                isFavourite = availableNode.nodeId in favouriteNodeIds,
+                                onSelect = { onNodeSelected(availableNode) },
+                                onToggleFavourite = { onToggleFavourite(availableNode) }
+                            )
+
+                            Spacer(modifier = Modifier.height(4.dp))
+                        }
+                    }
                 }
             }
         }
     }
 }
+
+@Composable
+private fun WeatherStationRow(
+    node: WeatherNode,
+    isSelected: Boolean,
+    isFavourite: Boolean,
+    onSelect: () -> Unit,
+    onToggleFavourite: () -> Unit
+) {
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.medium)
+            .clickable(onClick = onSelect),
+        color = if (isSelected) {
+            MaterialTheme.colorScheme.secondaryContainer
+        } else {
+            Color.Transparent
+        }
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 12.dp, end = 4.dp, top = 2.dp, bottom = 2.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = node.locationName
+                        ?.takeIf { it.isNotBlank() }
+                        ?: node.name,
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.SemiBold
+                )
+                if (!node.locationName.isNullOrBlank()) {
+                    Text(
+                        text = node.name,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+
+            FavouriteStarButton(
+                isFavourite = isFavourite,
+                onToggle = onToggleFavourite,
+                size = 18.dp,
+                tint = if (isSelected) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                }
+            )
+
+            Icon(
+                imageVector = if (isSelected) {
+                    Icons.Filled.Check
+                } else {
+                    Icons.Filled.ChevronRight
+                },
+                contentDescription = null,
+                tint = if (isSelected) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                }
+            )
+        }
+    }
+}
+
+/** A titled group of weather stations inside the station picker. */
+private data class WeatherStationSection(
+    val title: String,
+    val nodes: List<WeatherNode>
+)
+
+/**
+ * Splits [nodes] into the sections shown by the station picker:
+ *
+ *  1. Favourites - nodes the signed-in user has starred.
+ *  2. My Nodes   - nodes the user contributes, excluding already-listed favourites.
+ *  3. Other      - everything left over.
+ *
+ * A node the user both owns and favourites appears once, under Favourites.
+ * Empty sections are dropped so no stray dividers are rendered.
+ */
+private fun groupNodesForPicker(
+    nodes: List<WeatherNode>,
+    favouriteNodeIds: Set<Int>,
+    currentUserId: Int?
+): List<WeatherStationSection> {
+    val favourites = nodes.filter { it.nodeId in favouriteNodeIds }
+    val favouritesIds = favourites.map { it.nodeId }.toSet()
+
+    val remaining = nodes.filter { it.nodeId !in favouritesIds }
+
+    val myNodes = if (currentUserId != null) {
+        remaining.filter { it.userId == currentUserId }
+    } else {
+        emptyList()
+    }
+    val myNodeIds = myNodes.map { it.nodeId }.toSet()
+
+    val otherNodes = remaining.filter { it.nodeId !in myNodeIds }
+
+    return listOf(
+        WeatherStationSection("Favourites", favourites),
+        WeatherStationSection("My Nodes", myNodes),
+        WeatherStationSection("Other", otherNodes)
+    ).filter { it.nodes.isNotEmpty() }
 }
 
 @Composable
@@ -244,7 +334,11 @@ fun WeatherDashboardScreen(
     temperatureUnit: String,
     conditions: ConditionsResponseDto?,
     hourlyForecast: HourlyForecastResponseDto?,
-    dailyForecast: DailyForecastResponseDto?
+    dailyForecast: DailyForecastResponseDto?,
+    favouriteNodeIds: Set<Int> = emptySet(),
+    currentUserId: Int? = null,
+    onToggleFavourite: (WeatherNode) -> Unit = {},
+    requireSignInForFavourites: Boolean = false
 ) {
     val latest = conditions?.readings?.firstOrNull()
     val api = latest?.api
@@ -419,13 +513,28 @@ fun WeatherDashboardScreen(
                         Spacer(modifier = Modifier.width(8.dp))
 
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = node.locationName?.takeIf { it.isNotBlank() }
-                                    ?: node.name,
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = contentColor
-                            )
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    text = node.locationName?.takeIf { it.isNotBlank() }
+                                        ?: node.name,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = contentColor,
+                                    modifier = Modifier.weight(1f, fill = false)
+                                )
+
+                                // Favourite star sits beside the node name. The
+                                // IconButton consumes the tap so the station
+                                // picker does not open when starring.
+                                FavouriteStarButton(
+                                    isFavourite = node.nodeId in favouriteNodeIds,
+                                    onToggle = { onToggleFavourite(node) },
+                                    enabled = !requireSignInForFavourites ||
+                                            currentUserId != null,
+                                    tint = contentColor.copy(alpha = 0.8f),
+                                    activeTint = FavouriteActiveTint
+                                )
+                            }
 
                             if (!node.locationName.isNullOrBlank()) {
                                 Text(
@@ -466,7 +575,10 @@ fun WeatherDashboardScreen(
                         onDismiss = {
                             lastDismissAt = System.currentTimeMillis()
                             nodeMenuExpanded = false
-                        }
+                        },
+                        favouriteNodeIds = favouriteNodeIds,
+                        currentUserId = currentUserId,
+                        onToggleFavourite = onToggleFavourite
                     )
                 }
 

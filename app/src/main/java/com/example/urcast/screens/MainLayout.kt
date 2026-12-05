@@ -33,6 +33,7 @@ import com.example.urcast.data.remote.TokenManager
 import com.example.urcast.viewmodel.NodeViewModel
 import com.example.urcast.components.ErrorBanner
 import com.example.urcast.components.selectWeatherIcon
+import kotlinx.coroutines.launch
 
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -87,7 +88,9 @@ fun MainLayout(
                 iconFileName = icon,
                 latitude = apiNode.latitude ?: 0.0,
                 longitude = apiNode.longitude ?: 0.0,
-                locationName = apiNode.location_name
+                locationName = apiNode.location_name,
+                nodeId = apiNode.node_id,
+                userId = apiNode.user_id
             )
         }
     }
@@ -124,12 +127,39 @@ fun MainLayout(
         mutableStateOf(TokenManager.currentEmail ?: "Guest User")
     }
 
+    // Guests can see the star, but starring is a per-user action so they are
+    // prompted to sign in instead.
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+
+    fun onFavouriteToggle(target: WeatherNode) {
+        if (!isLoggedIn || TokenManager.currentUserId == null) {
+            scope.launch {
+                snackbarHostState.showSnackbar(
+                    message = "Sign in to save favourites"
+                )
+            }
+            return
+        }
+
+        nodeViewModel.toggleFavourite(target.nodeId) { saved ->
+            if (!saved) {
+                scope.launch {
+                    snackbarHostState.showSnackbar(
+                        message = "Couldn't update favourites. Please try again."
+                    )
+                }
+            }
+        }
+    }
+
     // Hide the bottom navigation while the keyboard is open so it does not
     // cover form fields and buttons.
     val isKeyboardVisible = WindowInsets.isImeVisible
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             CenterAlignedTopAppBar(
                 colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
@@ -275,7 +305,11 @@ fun MainLayout(
                                             temperatureUnit = temperatureUnit,
                                             conditions = selectedConditions,
                                             hourlyForecast = selectedHourlyForecast,
-                                            dailyForecast = selectedDailyForecast
+                                            dailyForecast = selectedDailyForecast,
+                                            favouriteNodeIds = uiState.favouriteNodeIds,
+                                            currentUserId = TokenManager.currentUserId,
+                                            onToggleFavourite = ::onFavouriteToggle,
+                                            requireSignInForFavourites = true
                                         )
                                     }
                                 }
@@ -300,7 +334,28 @@ fun MainLayout(
 
                     "Map" -> MapScreen(
                         nodes = uiState.nodes,
-                        readings = uiState.readings
+                        readings = uiState.readings,
+                        favouriteNodeIds = uiState.favouriteNodeIds,
+                        currentUserId = TokenManager.currentUserId,
+                        onToggleFavourite = { nodeId ->
+                            if (!isLoggedIn || TokenManager.currentUserId == null) {
+                                scope.launch {
+                                    snackbarHostState.showSnackbar(
+                                        message = "Sign in to save favourites"
+                                    )
+                                }
+                            } else {
+                                nodeViewModel.toggleFavourite(nodeId) { saved ->
+                                    if (!saved) {
+                                        scope.launch {
+                                            snackbarHostState.showSnackbar(
+                                                message = "Couldn't update favourites. Please try again."
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     )
 
                     "Profile" -> ProfileScreen(
@@ -311,11 +366,14 @@ fun MainLayout(
                             TokenManager.currentEmail = user
                             activeUser = user
                             isLoggedIn = true
+                            // Favourites are per-user, so reload now that we know who they are.
+                            nodeViewModel.loadFavourites()
                         },
                         onLogout = {
                             isLoggedIn = false
                             activeUser = "Guest User"
                             TokenManager.clear()
+                            nodeViewModel.loadFavourites()
                         }
                     )
 

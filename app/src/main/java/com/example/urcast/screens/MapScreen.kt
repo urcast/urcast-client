@@ -17,6 +17,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import com.example.urcast.components.FavouriteStarButton
 import com.example.urcast.data.remote.dto.NodeDto
 import com.example.urcast.data.remote.dto.ReadingDto
 import com.google.android.gms.location.LocationServices
@@ -33,7 +34,10 @@ import java.time.LocalDateTime
 @Composable
 fun MapScreen(
     nodes: List<NodeDto>,
-    readings: List<ReadingDto>
+    readings: List<ReadingDto>,
+    favouriteNodeIds: Set<Int> = emptySet(),
+    currentUserId: Int? = null,
+    onToggleFavourite: (nodeId: Int) -> Unit = {}
 ) {
     val context = LocalContext.current
 
@@ -213,13 +217,21 @@ fun MapScreen(
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
                             text = node.node_name,
                             style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.weight(1f)
+                        )
+
+                        FavouriteStarButton(
+                            isFavourite = node.node_id in favouriteNodeIds,
+                            onToggle = { onToggleFavourite(node.node_id) },
+                            enabled = currentUserId != null,
+                            size = 20.dp
                         )
 
                         Surface(
