@@ -24,6 +24,9 @@ data class RegisterResponse(
     val created_at: String
 )
 
+data class FcmTokenRequest(
+    val fcm_token: String
+)
 data class ChangePasswordRequest(
     val current_password: String,
     val new_password: String

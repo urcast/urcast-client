@@ -18,6 +18,7 @@ import retrofit2.http.PUT
 import retrofit2.http.PATCH
 import retrofit2.http.DELETE
 import com.example.urcast.data.remote.dto.CreateNodeRequest
+import com.example.urcast.data.remote.dto.FcmTokenRequest
 import com.example.urcast.data.remote.dto.UpdateNodeRequest
 import com.example.urcast.data.remote.dto.ChangePasswordRequest
 import com.example.urcast.data.remote.dto.CreateFavouriteRequest
@@ -74,6 +75,10 @@ interface UrCastApiService {
     suspend fun createNode(
         @Body request: CreateNodeRequest
     ): NodeDto
+
+    @POST("api/user/fcm-token")
+    suspend fun updateFcmToken(
+        @Body request: FcmTokenRequest
     @PATCH("api/node/{node_id}")
     suspend fun updateNode(
         @Path("node_id") nodeId: Int,
