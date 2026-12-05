@@ -15,8 +15,8 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Check
@@ -175,28 +175,45 @@ private fun WeatherStationDropdown(
                 tonalElevation = 3.dp,
                 shadowElevation = 6.dp
             ) {
-                Column(
+                val sections = remember(nodes, favouriteNodeIds, currentUserId) {
+                    groupNodesForPicker(nodes, favouriteNodeIds, currentUserId)
+                }
+
+                LazyColumn(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(max = 360.dp)
-                        .verticalScroll(rememberScrollState())
                         .padding(8.dp)
                 ) {
-                    val sections = remember(nodes, favouriteNodeIds, currentUserId) {
-                        groupNodesForPicker(nodes, favouriteNodeIds, currentUserId)
-                    }
-
                     // Sections are rendered in order (Favourites, My Nodes, Other)
                     // with a divider only between two non-empty sections.
                     sections.forEachIndexed { index, section ->
                         if (index > 0) {
-                            HorizontalDivider(
-                                modifier = Modifier.padding(vertical = 4.dp),
-                                color = MaterialTheme.colorScheme.outlineVariant
+                            item(key = "divider_${section.title}") {
+                                HorizontalDivider(
+                                    modifier = Modifier.padding(vertical = 4.dp),
+                                    color = MaterialTheme.colorScheme.outlineVariant
+                                )
+                            }
+                        }
+
+                        item(key = "section_${section.title}") {
+                            Text(
+                                text = section.title,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(
+                                    start = 12.dp,
+                                    top = 8.dp,
+                                    bottom = 4.dp
+                                )
                             )
                         }
 
-                        section.nodes.forEach { availableNode ->
+                        items(
+                            items = section.nodes,
+                            key = { it.nodeId }
+                        ) { availableNode ->
                             WeatherStationRow(
                                 node = availableNode,
                                 isSelected = availableNode.name == selectedNode.name,

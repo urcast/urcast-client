@@ -7,8 +7,8 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.AccountCircle
@@ -236,14 +236,23 @@ fun ProfileScreen(
             onRefresh = { nodeViewModel.refresh() },
             modifier = Modifier.fillMaxSize()
         ) {
-            Column(
+            val myNodes = remember(nodeState.nodes, TokenManager.currentUserId) {
+                if (TokenManager.currentUserId != null) {
+                    nodeState.nodes.filter { it.user_id == TokenManager.currentUserId }
+                } else {
+                    nodeState.nodes
+                }
+            }
+
+            LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(16.dp)
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
 
             // Account Header Card
+            item {
             val isDark = MaterialTheme.colorScheme.background.red < 0.5f
             val accountCardColor = if (isDark) Color(0xFF1E2A2C) else Color(0xFFE6F1F0)
             val accountTextColor = if (isDark) Color(0xFFE3F1F0) else Color(0xFF16272B)
@@ -301,10 +310,10 @@ fun ProfileScreen(
                     }
                 }
             }
-
-            Spacer(modifier = Modifier.height(12.dp))
+            }
 
             // Account actions
+            item {
             OutlinedButton(
                 onClick = {
                     changePasswordViewModel.resetState()
@@ -314,30 +323,23 @@ fun ProfileScreen(
             ) {
                 Text("Change Password")
             }
-
-            Spacer(modifier = Modifier.height(20.dp))
+            }
 
             // User Registered Nodes Section
+            item {
             Text(
                 text = "MY WEATHER NODES",
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 8.dp)
             )
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            val myNodes = remember(nodeState.nodes, TokenManager.currentUserId) {
-                if (TokenManager.currentUserId != null) {
-                    nodeState.nodes.filter { it.user_id == TokenManager.currentUserId }
-                } else {
-                    nodeState.nodes
-                }
             }
 
             // Node List
             when {
                 nodeState.isLoading -> {
 
+                    item {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -346,10 +348,12 @@ fun ProfileScreen(
                     ) {
                         CircularProgressIndicator()
                     }
+                    }
                 }
 
                 nodeState.errorMessage != null -> {
 
+                    item {
                     ErrorBanner(
                         message = nodeState.errorMessage.orEmpty(),
                         onRetry = if (nodeState.canRetry) {
@@ -358,10 +362,12 @@ fun ProfileScreen(
                             null
                         }
                     )
+                    }
                 }
 
                 myNodes.isEmpty() -> {
 
+                    item {
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         shape = MaterialTheme.shapes.medium,
@@ -377,16 +383,16 @@ fun ProfileScreen(
                             modifier = Modifier.padding(16.dp)
                         )
                     }
+                    }
                 }
 
                 else -> {
 
-                    myNodes.forEach { node ->
+                    items(myNodes, key = { it.node_id }) { node ->
 
                         Card(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(bottom = 12.dp)
                                 .clickable {
                                     selectedNode = node
                                 },
@@ -440,18 +446,20 @@ fun ProfileScreen(
                 }
             }
 
+            item {
             HorizontalDivider(
-                modifier = Modifier.padding(vertical = 16.dp)
+                modifier = Modifier.padding(vertical = 4.dp)
             )
+            }
 
-            Spacer(modifier = Modifier.height(12.dp))
-
+            item {
             Button(
                 onClick = { isRegisteringNode = true }, // Navigates to RegisterNodeScreen
                 modifier = Modifier.fillMaxWidth(),
                 shape = MaterialTheme.shapes.medium
             ) {
                 Text("Register New Weather Node")
+            }
             }
             }
         }
