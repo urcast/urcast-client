@@ -1,20 +1,29 @@
 
 package com.example.urcast.screens
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.AlertDialog
@@ -81,98 +90,128 @@ fun RegisteredNodeDetailsScreen(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(16.dp)
     ) {
-        TextButton(onClick = onBack) {
-            Text("Back to Nodes")
-        }
-
-        Text(
-            text = node.node_name,
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold
-        )
-
-        Spacer(Modifier.height(20.dp))
-
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = MaterialTheme.shapes.large,
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surface
-            ),
-            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Text(
-                    "NODE INFORMATION",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+            FilledIconButton(
+                onClick = onBack,
+                colors = IconButtonDefaults.filledIconButtonColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-
-                Spacer(Modifier.height(4.dp))
-
-                InfoRow("Node ID", "${node.node_id}")
-                InfoRow("Owner ID", "${node.user_id}")
-                InfoRow("Location", node.location_name ?: "Not provided")
-                InfoRow("Latitude", "${node.latitude ?: "Not provided"}")
-                InfoRow("Longitude", "${node.longitude ?: "Not provided"}")
-                InfoRow("Status", node.status)
-                InfoRow("Installed", node.installed_at ?: "Unknown")
-                InfoRow("Last seen", node.last_seen ?: "Not recorded")
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = "Back to Nodes"
+                )
             }
+
+            Spacer(Modifier.width(12.dp))
+
+            Text(
+                text = node.node_name,
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.weight(1f)
+            )
         }
 
-        if (isOwner) {
-            Spacer(Modifier.height(20.dp))
+        Column(
+            modifier = Modifier.padding(horizontal = 16.dp)
+        ) {
+            Spacer(Modifier.height(8.dp))
 
-            if (onEditNode != null) {
-                Button(
-                    onClick = onEditNode,
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = MaterialTheme.shapes.medium
+            StatusPill(status = node.status)
+
+            Spacer(Modifier.height(16.dp))
+
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = MaterialTheme.shapes.large,
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceVariant
+                ),
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+            ) {
+                Column(
+                    modifier = Modifier.padding(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    Icon(
-                        imageVector = Icons.Filled.Edit,
-                        contentDescription = null
+                    Text(
+                        "NODE INFORMATION",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    Spacer(Modifier.width(8.dp))
-                    Text("Edit Weather Node")
+
+                    InfoRow("Node ID", "${node.node_id}")
+                    InfoRow("Owner ID", "${node.user_id}")
+                    InfoRow("Location", node.location_name ?: "Not provided")
+                    InfoRow("Latitude", "${node.latitude ?: "Not provided"}")
+                    InfoRow("Longitude", "${node.longitude ?: "Not provided"}")
+                    InfoRow("Installed", node.installed_at ?: "Unknown")
+                    InfoRow("Last seen", node.last_seen ?: "Not recorded")
                 }
             }
 
-            if (onDeleteNode != null) {
-                Spacer(Modifier.height(10.dp))
+            if (isOwner) {
+                Spacer(Modifier.height(20.dp))
 
-                Button(
-                    onClick = { showDeleteDialog = true },
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = MaterialTheme.shapes.medium,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.error
-                    )
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.Delete,
-                        contentDescription = null
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Text("Delete Weather Node")
+                if (onEditNode != null) {
+                    FilledTonalButton(
+                        onClick = onEditNode,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(52.dp),
+                        shape = MaterialTheme.shapes.large
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Edit,
+                            contentDescription = null
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text("Edit Weather Node")
+                    }
+                }
+
+                if (onDeleteNode != null) {
+                    Spacer(Modifier.height(10.dp))
+
+                    Button(
+                        onClick = { showDeleteDialog = true },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(52.dp),
+                        shape = MaterialTheme.shapes.large,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.errorContainer,
+                            contentColor = MaterialTheme.colorScheme.onErrorContainer
+                        )
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Delete,
+                            contentDescription = null
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text("Delete Weather Node")
+                    }
                 }
             }
+
+            Spacer(Modifier.height(24.dp))
+
+            Text(
+                "Sensor readings and hardware diagnostics will appear here " +
+                        "when their API endpoints are connected.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            Spacer(Modifier.height(24.dp))
         }
-
-        Spacer(Modifier.height(20.dp))
-
-        Text(
-            "Sensor readings and hardware diagnostics will appear here " +
-                    "when their API endpoints are connected.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
     }
 
     if (showDeleteDialog) {
@@ -199,6 +238,50 @@ fun RegisteredNodeDetailsScreen(
                 }
             }
         )
+    }
+}
+
+@Composable
+private fun StatusPill(status: String) {
+    val isActive = status.equals("active", ignoreCase = true) ||
+            status.equals("online", ignoreCase = true)
+
+    Surface(
+        shape = MaterialTheme.shapes.extraLarge,
+        color = if (isActive) {
+            MaterialTheme.colorScheme.tertiaryContainer
+        } else {
+            MaterialTheme.colorScheme.surfaceVariant
+        }
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(8.dp)
+                    .clip(CircleShape)
+                    .background(
+                        if (isActive) {
+                            MaterialTheme.colorScheme.tertiary
+                        } else {
+                            MaterialTheme.colorScheme.outline
+                        }
+                    )
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = status.replaceFirstChar { it.uppercase() },
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Medium,
+                color = if (isActive) {
+                    MaterialTheme.colorScheme.onTertiaryContainer
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                }
+            )
+        }
     }
 }
 

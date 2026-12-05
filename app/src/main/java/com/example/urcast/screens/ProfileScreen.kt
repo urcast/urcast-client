@@ -170,8 +170,18 @@ fun ProfileScreen(
 
         "editNode" -> {
 
+        val node = selectedNode
+
+        if (node == null) {
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
+            ) {
+                CircularProgressIndicator()
+            }
+        } else {
         EditNodeScreen(
-            node = selectedNode!!,
+            node = node,
             onNodeUpdated = { updatedNode ->
                 selectedNode = updatedNode
                 isEditingNode = false
@@ -180,17 +190,28 @@ fun ProfileScreen(
                 isEditingNode = false
             }
         )
+        }
 
         }
 
         "nodeDetails" -> {
 
-        val isOwner = remember(selectedNode, TokenManager.currentUserId, isLoggedIn) {
-            isLoggedIn && (TokenManager.currentUserId == null || TokenManager.currentUserId == selectedNode!!.user_id)
+        val node = selectedNode
+
+        if (node == null) {
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
+            ) {
+                CircularProgressIndicator()
+            }
+        } else {
+        val isOwner = remember(node, TokenManager.currentUserId, isLoggedIn) {
+            isLoggedIn && (TokenManager.currentUserId == null || TokenManager.currentUserId == node.user_id)
         }
 
         RegisteredNodeDetailsScreen(
-            node = selectedNode!!,
+            node = node,
             onBack = {
                 selectedNode = null
             },
@@ -198,12 +219,13 @@ fun ProfileScreen(
                 isEditingNode = true
             },
             onDeleteNode = {
-                nodeViewModel.deleteNode(selectedNode!!.node_id) {
+                nodeViewModel.deleteNode(node.node_id) {
                     selectedNode = null
                 }
             },
             isOwner = isOwner
         )
+        }
 
         }
 
@@ -329,7 +351,7 @@ fun ProfileScreen(
                 nodeState.errorMessage != null -> {
 
                     ErrorBanner(
-                        message = nodeState.errorMessage!!,
+                        message = nodeState.errorMessage.orEmpty(),
                         onRetry = if (nodeState.canRetry) {
                             { nodeViewModel.fetchData() }
                         } else {
