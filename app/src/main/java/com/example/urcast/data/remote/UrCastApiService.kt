@@ -11,6 +11,7 @@ import com.example.urcast.data.remote.dto.RegisterResponse
 import com.example.urcast.data.remote.dto.ReadingDto
 import retrofit2.http.Path
 import com.example.urcast.data.remote.dto.CreateNodeRequest
+import com.example.urcast.data.remote.dto.FcmTokenRequest
 
 interface UrCastApiService {
 
@@ -39,4 +40,9 @@ interface UrCastApiService {
     suspend fun createNode(
         @Body request: CreateNodeRequest
     ): NodeDto
+
+    @POST("api/user/fcm-token")
+    suspend fun updateFcmToken(
+        @Body request: FcmTokenRequest
+    ): retrofit2.Response<Unit>
 }

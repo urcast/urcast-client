@@ -23,3 +23,7 @@ data class RegisterResponse(
     val role: String,
     val created_at: String
 )
+
+data class FcmTokenRequest(
+    val fcm_token: String
+)
