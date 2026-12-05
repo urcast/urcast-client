@@ -1,6 +1,7 @@
 package com.example.urcast.data.repository
 
 import com.example.urcast.data.remote.RetrofitClient
+import com.example.urcast.data.remote.dto.ChangePasswordRequest
 import com.example.urcast.data.remote.dto.LoginRequest
 import com.example.urcast.data.remote.dto.TokenResponse
 import com.example.urcast.data.remote.dto.RegisterRequest
@@ -31,5 +32,17 @@ class AuthRepository(
                 password = password
             )
         )
+    }
+
+    suspend fun changePassword(currentPassword: String, newPassword: String) {
+        val response = api.changePassword(
+            ChangePasswordRequest(
+                current_password = currentPassword,
+                new_password = newPassword
+            )
+        )
+        if (!response.isSuccessful) {
+            throw retrofit2.HttpException(response)
+        }
     }
 }

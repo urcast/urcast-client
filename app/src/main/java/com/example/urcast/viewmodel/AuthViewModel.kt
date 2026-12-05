@@ -2,6 +2,8 @@ package com.example.urcast.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.urcast.data.remote.AppError
+import com.example.urcast.data.remote.NetworkErrorMapper
 import com.example.urcast.data.remote.TokenManager
 import com.example.urcast.data.repository.AuthRepository
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -12,8 +14,14 @@ data class AuthUiState(
     val isLoading: Boolean = false,
     val isLoggedIn: Boolean = false,
     val isRegistrationSuccessful: Boolean = false,
-    val errorMessage: String? = null
-)
+    val error: AppError? = null
+) {
+    val errorMessage: String? get() = error?.message
+
+    val canRetry: Boolean
+        get() = error != null && error.kind != com.example.urcast.data.remote.ErrorKind.VALIDATION &&
+                error.kind != com.example.urcast.data.remote.ErrorKind.UNAUTHORIZED
+}
 
 class AuthViewModel(
     private val repository: AuthRepository = `AuthRepository`()
@@ -32,6 +40,7 @@ class AuthViewModel(
                 val response = repository.login(email, password)
 
                 TokenManager.accessToken = response.access_token
+                TokenManager.currentEmail = email
 
                 _uiState.value = AuthUiState(
                     isLoggedIn = true
@@ -39,7 +48,7 @@ class AuthViewModel(
 
             } catch (e: Exception) {
                 _uiState.value = AuthUiState(
-                    errorMessage = e.message ?: "Login failed"
+                    error = NetworkErrorMapper.map(e)
                 )
             }
         }
@@ -61,7 +70,7 @@ class AuthViewModel(
 
             } catch (e: Exception) {
                 _uiState.value = AuthUiState(
-                    errorMessage = e.message ?: "Registration failed"
+                    error = NetworkErrorMapper.map(e)
                 )
             }
         }

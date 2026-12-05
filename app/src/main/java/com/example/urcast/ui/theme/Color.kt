@@ -2,10 +2,62 @@ package com.example.urcast.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-val Purple80 = Color(0xFFD0BCFF)
-val PurpleGrey80 = Color(0xFFCCC2DC)
-val Pink80 = Color(0xFFEFB8C8)
+// Material You-style tonal palette (fallback for devices without dynamic colour).
+// Generated around a teal source hue with matched tonal steps.
+val PrimaryLight = Color(0xFF006A6A)
+val OnPrimaryLight = Color(0xFFFFFFFF)
+val PrimaryContainerLight = Color(0xFF9CF1F0)
+val OnPrimaryContainerLight = Color(0xFF002020)
+val SecondaryLight = Color(0xFF4A6363)
+val OnSecondaryLight = Color(0xFFFFFFFF)
+val SecondaryContainerLight = Color(0xFFCCE8E7)
+val OnSecondaryContainerLight = Color(0xFF051F1F)
+val TertiaryLight = Color(0xFF4B607C)
+val OnTertiaryLight = Color(0xFFFFFFFF)
+val TertiaryContainerLight = Color(0xFFD3E4FF)
+val OnTertiaryContainerLight = Color(0xFF041C35)
+val BackgroundLight = Color(0xFFFAFDFC)
+val OnBackgroundLight = Color(0xFF191C1C)
+val SurfaceLight = Color(0xFFFAFDFC)
+val OnSurfaceLight = Color(0xFF191C1C)
+val SurfaceVariantLight = Color(0xFFDAE5E4)
+val OnSurfaceVariantLight = Color(0xFF3F4948)
+val OutlineLight = Color(0xFF6F7979)
+val OutlineVariantLight = Color(0xFFBEC9C8)
+val ErrorLight = Color(0xFFBA1A1A)
+val OnErrorLight = Color(0xFFFFFFFF)
+val ErrorContainerLight = Color(0xFFFFDAD6)
+val OnErrorContainerLight = Color(0xFF410002)
 
-val Purple40 = Color(0xFF6650a4)
-val PurpleGrey40 = Color(0xFF625b71)
-val Pink40 = Color(0xFF7D5260)
+val PrimaryDark = Color(0xFF80D4D4)
+val OnPrimaryDark = Color(0xFF003737)
+val PrimaryContainerDark = Color(0xFF004F4F)
+val OnPrimaryContainerDark = Color(0xFF9CF1F0)
+val SecondaryDark = Color(0xFFB0CCCB)
+val OnSecondaryDark = Color(0xFF1B3534)
+val SecondaryContainerDark = Color(0xFF324B4B)
+val OnSecondaryContainerDark = Color(0xFFCCE8E7)
+val TertiaryDark = Color(0xFFB3C8E8)
+val OnTertiaryDark = Color(0xFF1C314B)
+val TertiaryContainerDark = Color(0xFF334863)
+val OnTertiaryContainerDark = Color(0xFFD3E4FF)
+val BackgroundDark = Color(0xFF191C1C)
+val OnBackgroundDark = Color(0xFFE0E3E2)
+val SurfaceDark = Color(0xFF191C1C)
+val OnSurfaceDark = Color(0xFFE0E3E2)
+val SurfaceVariantDark = Color(0xFF3F4948)
+val OnSurfaceVariantDark = Color(0xFFBEC9C8)
+val OutlineDark = Color(0xFF899393)
+val OutlineVariantDark = Color(0xFF3F4948)
+val ErrorDark = Color(0xFFFFB4AB)
+val OnErrorDark = Color(0xFF690005)
+val ErrorContainerDark = Color(0xFF93000A)
+val OnErrorContainerDark = Color(0xFFFFDAD6)
+
+// Legacy aliases retained for compatibility.
+val Purple80 = PrimaryDark
+val PurpleGrey80 = SecondaryDark
+val Pink80 = TertiaryDark
+val Purple40 = PrimaryLight
+val PurpleGrey40 = SecondaryLight
+val Pink40 = TertiaryLight
