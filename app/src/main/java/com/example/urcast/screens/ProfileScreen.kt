@@ -25,6 +25,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.urcast.components.ErrorBanner
+import com.example.urcast.NotificationNavRequest
+import com.example.urcast.NodeStatus
 import com.example.urcast.data.remote.TokenManager
 import com.example.urcast.data.remote.dto.NodeDto
 import com.example.urcast.viewmodel.AuthViewModel
@@ -38,7 +40,9 @@ fun ProfileScreen(
     username: String,
     onLoginSuccess: (String) -> Unit,
     onLogout: () -> Unit,
-    temperatureUnit: String
+    temperatureUnit: String,
+    notificationNav: NotificationNavRequest? = null,
+    onNotificationNavHandled: () -> Unit = {}
 ) {
     // Controls which screen is displayed
     var isRegisteringNode by remember { mutableStateOf(false) }
@@ -59,6 +63,25 @@ fun ProfileScreen(
     // Selected node
     var selectedNode by remember {
         mutableStateOf<NodeDto?>(null)
+    }
+
+    // Open the node a tapped notification refers to. The payload carries no node
+    // id, so: open the user's only node directly, otherwise land on the list.
+    LaunchedEffect(notificationNav, nodeState.nodes, isLoggedIn) {
+        val request = notificationNav ?: return@LaunchedEffect
+        if (!isLoggedIn || nodeState.nodes.isEmpty()) return@LaunchedEffect
+
+        val myNodes = TokenManager.currentUserId?.let { userId ->
+            nodeState.nodes.filter { it.user_id == userId }
+        } ?: nodeState.nodes
+
+        if (myNodes.size == 1) {
+            selectedNode = myNodes.first()
+            onNotificationNavHandled()
+        } else if (nodeState.nodes.isNotEmpty()) {
+            // Multiple nodes: the user picks from the list; request consumed.
+            onNotificationNavHandled()
+        }
     }
 
     // Handle successful login
@@ -425,7 +448,7 @@ fun ProfileScreen(
                                     )
 
                                     Text(
-                                        text = "Status: ${node.status}",
+                                        text = "Status: ${NodeStatus.from(node.status).label}",
                                         style = MaterialTheme.typography.bodySmall
                                     )
 

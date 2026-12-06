@@ -33,6 +33,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.example.urcast.NodeStatus
 import com.example.urcast.data.remote.dto.NodeDto
 
 @Composable
@@ -243,8 +244,8 @@ fun RegisteredNodeDetailsScreen(
 
 @Composable
 private fun StatusPill(status: String) {
-    val isActive = status.equals("active", ignoreCase = true) ||
-            status.equals("online", ignoreCase = true)
+    val nodeStatus = NodeStatus.from(status)
+    val isActive = nodeStatus.isOnline
 
     Surface(
         shape = MaterialTheme.shapes.extraLarge,
@@ -272,7 +273,7 @@ private fun StatusPill(status: String) {
             )
             Spacer(Modifier.width(8.dp))
             Text(
-                text = status.replaceFirstChar { it.uppercase() },
+                text = nodeStatus.label,
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.Medium,
                 color = if (isActive) {

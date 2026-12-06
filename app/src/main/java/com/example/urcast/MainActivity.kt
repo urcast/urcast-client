@@ -1,6 +1,7 @@
 
 package com.example.urcast
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -18,8 +19,11 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
-        // Create notification channel
-        NotificationHelper.createChannel(this)
+        // Create notification channels
+        NotificationHelper.createChannels(this)
+
+        // Handle a tap that cold-started the app (killed/backgrounded).
+        NotificationNavigator.handleIntent(intent)
 
         setContent {
             // Default to the device's dark-mode setting; the user can override it.
@@ -73,5 +77,15 @@ class MainActivity : ComponentActivity() {
                 )
             }
         }
+    }
+
+    /**
+     * A tap on an existing task's notification is delivered here (launchMode is
+     * singleTop), so route it through the same navigator the cold-start path uses.
+     */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        NotificationNavigator.handleIntent(intent)
     }
 }

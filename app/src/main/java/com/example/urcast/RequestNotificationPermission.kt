@@ -10,8 +10,17 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 
+/**
+ * Requests POST_NOTIFICATIONS on Android 13+ the first time the UI is shown.
+ *
+ * Denial is handled gracefully: the app keeps working, notifications simply are
+ * not posted (see [NotificationHelper.canPostNotifications]). The user can
+ * re-enable them from Settings or the "Test notification" button there.
+ */
 @Composable
-fun RequestNotificationPermission() {
+fun RequestNotificationPermission(
+    onResult: (granted: Boolean) -> Unit = {}
+) {
 
     val context = LocalContext.current
 
@@ -20,7 +29,7 @@ fun RequestNotificationPermission() {
         val permissionLauncher = rememberLauncherForActivityResult(
             contract = ActivityResultContracts.RequestPermission()
         ) { isGranted ->
-            // Permission result
+            onResult(isGranted)
         }
 
         LaunchedEffect(Unit) {
@@ -34,7 +43,12 @@ fun RequestNotificationPermission() {
                 permissionLauncher.launch(
                     Manifest.permission.POST_NOTIFICATIONS
                 )
+            } else {
+                onResult(true)
             }
         }
+    } else {
+        // Below Android 13 the permission is granted at install time.
+        LaunchedEffect(Unit) { onResult(true) }
     }
 }

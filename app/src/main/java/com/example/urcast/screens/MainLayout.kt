@@ -24,11 +24,15 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.urcast.R
 import com.example.urcast.WeatherNode
+import com.example.urcast.NotificationNavigator
+import com.example.urcast.NotificationNavRequest
+import com.example.urcast.NotificationRouter
 import com.example.urcast.data.remote.TokenManager
 import com.example.urcast.viewmodel.NodeViewModel
 import com.example.urcast.components.ErrorBanner
@@ -50,8 +54,21 @@ fun MainLayout(
 ) {
     var selectedScreen by remember { mutableStateOf("Home") }
 
+    val context = LocalContext.current
+
     val nodeViewModel: NodeViewModel = viewModel()
     val uiState by nodeViewModel.uiState.collectAsState()
+
+    // A tapped notification routes here. Notifications are about the user's own
+    // nodes, so we switch to the Profile tab and ask it to open the target node.
+    var notificationNav by remember { mutableStateOf<NotificationNavRequest?>(null) }
+
+    LaunchedEffect(Unit) {
+        NotificationNavigator.requests.collect { request ->
+            selectedScreen = "Profile"
+            notificationNav = request
+        }
+    }
 
     val nodes = remember(uiState.nodes, uiState.readings) {
         uiState.nodes.map { apiNode ->
@@ -362,10 +379,16 @@ fun MainLayout(
                         isLoggedIn = isLoggedIn,
                         username = activeUser,
                         temperatureUnit = temperatureUnit,
+                        notificationNav = notificationNav,
+                        onNotificationNavHandled = { notificationNav = null },
                         onLoginSuccess = { user ->
                             TokenManager.currentEmail = user
                             activeUser = user
                             isLoggedIn = true
+                            // Register this device's token for the new session.
+                            com.example.urcast.FcmTokenRegistrar.syncCurrentToken(
+                                context
+                            )
                             // Favourites are per-user, so reload now that we know who they are.
                             nodeViewModel.loadFavourites()
                         },
@@ -373,6 +396,7 @@ fun MainLayout(
                             isLoggedIn = false
                             activeUser = "Guest User"
                             TokenManager.clear()
+                            com.example.urcast.FcmTokenRegistrar.clear(context)
                             nodeViewModel.loadFavourites()
                         }
                     )
